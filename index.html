@@ -1,557 +1,1320 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Алые Паруса · 3D-мастерская</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://unpkg.com/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
-<script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
-<script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://unpkg.com/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
-<script src="https://unpkg.com/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
-<script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<style>
-:root{--bg:var(--tg-theme-bg-color,#fff);--sec:var(--tg-theme-secondary-bg-color,#f2f2f7);--cell:var(--tg-theme-section-bg-color,var(--bg));--text:var(--tg-theme-text-color,#000);--hint:var(--tg-theme-hint-color,#8e8e93);--btn:var(--tg-theme-button-color,#007aff);--bt:var(--tg-theme-button-text-color,#fff);--red:var(--tg-theme-destructive-text-color,#ff3b30);--line:rgba(128,128,128,.18);--top:52px;--tab:calc(56px + env(safe-area-inset-bottom,0px))}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-[hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",sans-serif}
-button,input,textarea,select{font:inherit;color:inherit;border:0;outline:none}
-button,select{min-width:44px;min-height:44px;background:none;border-radius:14px;cursor:pointer;touch-action:manipulation;transition:transform .15s,opacity .15s}
-button:active{transform:scale(.96);opacity:.6}button:disabled{opacity:.4}
-small,.hint{font-size:13px;color:var(--hint)}
-.center{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}
-#app{position:fixed;top:0;left:0;right:0;height:var(--tg-viewport-height,100%)}
-main,.view{position:absolute;inset:0}.view{visibility:hidden}.view.on{visibility:visible}
-.mat{background:var(--bg);background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
-header{position:absolute;z-index:5;top:0;left:0;right:0;height:var(--top);display:grid;grid-template-columns:60px 1fr 60px;align-items:center;justify-items:center;border-bottom:.5px solid var(--line)}
-header button{color:var(--btn);font-size:20px}
-.page{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--sec);padding:var(--top) 0 calc(var(--tab) + 40px)}
-.kb .page{padding-bottom:50vh}.kb nav{display:none}
-.head{font-size:13px;color:var(--hint);margin:20px 32px 6px}
-.group{background:var(--cell);border-radius:14px;margin:0 16px;overflow:hidden}
-.field{display:block;width:100%;min-height:48px;padding:12px 16px;background:none}
-.group>.field+.field,.list>*+*{border-top:.5px solid var(--line)}
-textarea.field{min-height:96px;resize:none}
-label.field{color:var(--btn);cursor:pointer;overflow-wrap:anywhere}
-.primary{display:block;width:calc(100% - 32px);min-height:50px;margin:20px 16px 0;background:var(--btn);color:var(--bt);font-weight:600}
-.stars{display:flex}.stars button{flex:1;min-height:60px;font-size:34px;color:rgba(128,128,128,.35)}.stars .on{color:#ff9500}
-.list button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:0 16px;border-radius:0}
-.list .on::after{content:"✓";color:var(--btn);font-weight:700}
-#pending,#fstats{padding:4px 16px;min-height:48px}
-#pending>small{display:block;padding:10px 0}
-#fstats h1{margin:8px 0 0;font-size:34px}
-.item{display:flex;align-items:center;gap:8px;padding:10px 0;font-size:15px;overflow-wrap:anywhere}.item:not(:first-child){border-top:.5px solid var(--line)}.item div{flex:1;min-width:0}
-.item button{color:var(--btn);font-weight:600}.item .danger,.danger{color:var(--red)}
-#feed{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-#feed.lock{overflow:hidden}
-.slide{height:100%;display:flex;flex-direction:column;scroll-snap-align:start;scroll-snap-stop:always;padding:calc(var(--top) + 8px) 16px calc(var(--tab) + 60px)}
-.end{align-items:center;justify-content:center;text-align:center}.end i{font-style:normal;font-size:56px;color:var(--btn)}
-.toolbar{position:absolute;z-index:4;left:0;right:0;bottom:var(--tab);height:52px;display:flex;gap:8px;padding:4px 16px;border-top:.5px solid var(--line)}
-.toolbar select{flex:1;min-width:0;color:var(--btn);font-size:16px;text-align:center}
-.stage{flex:1;min-height:0;position:relative;background:var(--sec);border-radius:20px;overflow:hidden;touch-action:pan-y}
-.inspect .stage{touch-action:none}
-.stage canvas{position:absolute;inset:0;display:block}
-.msg{position:absolute;top:45%;left:10%;right:10%;text-align:center;color:var(--hint);z-index:2;font-size:15px}
-.tag{position:absolute;top:12px;left:14px;font-size:13px;color:var(--hint);pointer-events:none;z-index:2}
-.go3d,.done,.panel{position:absolute;z-index:3}
-.go3d,.done{right:8px;padding:0 16px;font-size:15px;font-weight:600;color:var(--btn)}
-.go3d{bottom:8px}.done{top:8px}
-.panel{left:6px;right:6px;bottom:8px;justify-content:center;flex-wrap:wrap;border-radius:18px;padding:2px;font-size:15px}
-.panel button{padding:0 8px}.panel .sw{padding:0}
-.panel [data-a=spin].on{color:var(--btn);font-weight:600}
-.sw::before{content:"";display:block;width:24px;height:24px;margin:auto;border-radius:50%;background:var(--c);box-shadow:0 0 0 .5px #888}
-.sw.on::before{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--btn)}
-.arrows{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:3}.inspect .arrows{display:none}
-.done,.panel{display:none}.inspect .go3d{display:none}.inspect .done{display:block}.inspect .panel{display:flex}
-.info{padding:10px 2px 6px;max-height:34%;overflow-y:auto}
-.info h3{margin:0;font-size:20px;overflow-wrap:anywhere}
-.gold{font-size:12px;background:#fc0;color:#000;border-radius:8px;padding:2px 8px;vertical-align:3px}
-.desc{display:block;width:100%;text-align:left;padding:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere}
-.desc.open{white-space:normal}
-.react{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.react button{min-height:50px;background:var(--sec);font-size:20px}.react span{font-size:15px;margin-left:6px;font-variant-numeric:tabular-nums}
-.react .on{background:rgba(0,122,255,.16);background:color-mix(in srgb,var(--btn) 18%,transparent);color:var(--btn)}
-.row{display:flex;gap:8px;margin-top:6px}.row button{flex:1;background:var(--sec);font-size:15px}
-nav{position:absolute;z-index:5;left:0;right:0;bottom:0;height:var(--tab);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);border-top:.5px solid var(--line)}
-nav button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:500;color:var(--hint)}
-nav button.on{color:var(--btn)}
-nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#abadge:not(:empty){position:absolute;top:2px;left:55%;min-width:18px;line-height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px}
-.veil{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;animation:fade .25s}
-.sheet{width:100%;max-height:92%;overflow-y:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:8px 0 calc(16px + env(safe-area-inset-bottom,0px));animation:up .35s cubic-bezier(.32,.72,0,1)}
-.grab{width:36px;height:5px;border-radius:3px;background:rgba(128,128,128,.4);margin:0 auto 18px}
-.sheet h2{margin:0 0 12px;text-align:center;font-size:28px}
-.step{display:flex;gap:14px;padding:10px 24px}.step i{flex:none;width:44px;height:44px;border-radius:12px;background:var(--sec);display:grid;place-items:center;font-style:normal;font-size:22px}
-@keyframes up{from{transform:translateY(100%)}}@keyframes fade{from{opacity:0}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-[class*="netlify"],[id*="netlify"],a[href*="netlify.com"]{display:none!important}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Алые Паруса · 3D-мастерская</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #ffffff);
+      --sec-bg: var(--tg-theme-secondary-bg-color, #f4f4f5);
+      --text: var(--tg-theme-text-color, #111111);
+      --hint: var(--tg-theme-hint-color, #71717a);
+      --btn: var(--tg-theme-button-color, #2563eb);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+      --border: rgba(128, 128, 128, 0.16);
+      --danger: #dc2626;
+      --success: #16a34a;
+      --tab-h: 64px;
+      --rail-w: 72px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    input, textarea, select {
+      -webkit-user-select: text;
+      user-select: text;
+      font-family: inherit;
+      font-size: 16px;
+    }
+
+    .full-center {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .lock-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--sec-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      color: var(--hint);
+    }
+
+    .title-lg { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
+    .subtitle { font-size: 14px; color: var(--hint); line-height: 1.45; margin: 0 0 16px; max-width: 300px; }
+
+    /* ================= ЛЕНТА SHORTS ================= */
+    #tab-feed {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      bottom: var(--tab-h);
+      background: var(--bg);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .feed-topbar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+    }
+
+    .feed-topbar select {
+      background: var(--sec-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    #contestSelect { flex: 1.3; min-width: 0; }
+    #sortSelect { flex: 1; min-width: 0; }
+
+    .shorts-container {
+      flex: 1;
+      width: 100%;
+      overflow-y: scroll;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      touch-action: pan-y;
+    }
+    .shorts-container::-webkit-scrollbar { display: none; }
+
+    .short-slide {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      display: flex;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .stage-area {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      min-width: 0;
+      background: #161618;
+      overflow: hidden;
+    }
+
+    .viewer-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .viewer-canvas canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    .loader-pill {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.9);
+      background: rgba(0,0,0,0.68);
+      padding: 8px 14px;
+      border-radius: 99px;
+      pointer-events: none;
+      text-align: center;
+      max-width: 85%;
+    }
+
+    .slide-counter {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 15;
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.9);
+      background: rgba(0,0,0,0.48);
+      padding: 4px 10px;
+      border-radius: 99px;
+      pointer-events: none;
+    }
+
+    .gesture-hint {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 15;
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.68);
+      background: rgba(0,0,0,0.4);
+      padding: 4px 9px;
+      border-radius: 99px;
+      pointer-events: none;
+    }
+
+    .slide-info {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 28px 14px 14px;
+      background: linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.45) 65%, transparent 100%);
+      z-index: 15;
+      color: #ffffff;
+      pointer-events: none;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+    }
+    .badge-gold { background: #f59e0b; color: #111; }
+
+    .slide-author { font-size: 13px; font-weight: 600; opacity: 0.9; margin-bottom: 2px; }
+    .slide-title { font-size: 17px; font-weight: 700; margin: 0 0 3px; }
+    .slide-desc {
+      font-size: 13px;
+      opacity: 0.85;
+      line-height: 1.35;
+      margin: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .shorts-rail {
+      width: var(--rail-w);
+      flex-shrink: 0;
+      height: 100%;
+      background: var(--bg);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 6px 12px;
+      z-index: 20;
+      touch-action: pan-y;
+    }
+
+    .rail-top-nav {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .rail-step {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--sec-bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .rail-step:active { transform: scale(0.9); }
+    .rail-step:disabled { opacity: 0.25; pointer-events: none; }
+
+    .rail-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+    }
+
+    .rail-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      width: 100%;
+    }
+
+    .rail-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--sec-bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .rail-circle:active { transform: scale(0.9); }
+    .rail-circle.active {
+      background: var(--btn);
+      color: var(--btn-text);
+      border-color: var(--btn);
+    }
+    .rail-circle.danger {
+      color: var(--danger);
+      background: rgba(220, 38, 38, 0.08);
+      border-color: rgba(220, 38, 38, 0.2);
+    }
+
+    .rail-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--hint);
+      text-align: center;
+      line-height: 1.1;
+    }
+    .rail-circle.active + .rail-label { color: var(--btn); }
+
+    .rail-divider {
+      width: 28px;
+      height: 1px;
+      background: var(--border);
+      margin: 1px 0;
+    }
+
+    /* ================= ОБЫЧНЫЕ ВКЛАДКИ ================= */
+    .page-tab {
+      padding: 18px 16px calc(var(--tab-h) + 32px);
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .page-title { font-size: 22px; font-weight: 700; margin: 0; }
+    .page-sub { font-size: 13px; color: var(--hint); margin: 2px 0 0; }
+
+    .role-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: var(--sec-bg);
+      color: var(--btn);
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--hint);
+      margin: 0 0 8px;
+    }
+
+    .card {
+      background: var(--sec-bg);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 20px;
+    }
+
+    .field {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    .field:focus { border-color: var(--btn); }
+
+    textarea.field {
+      min-height: 84px;
+      resize: vertical;
+    }
+
+    .file-drop {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 18px 12px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .primary-btn {
+      width: 100%;
+      background: var(--btn);
+      color: var(--btn-text);
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .primary-btn:disabled { opacity: 0.55; }
+
+    .user-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .user-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .user-item:first-child { padding-top: 0; }
+
+    .user-name { font-size: 15px; font-weight: 600; }
+    .user-meta { font-size: 12px; color: var(--hint); margin-top: 2px; }
+
+    .btn-sm {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-approve { background: var(--success); color: #fff; }
+    .btn-reject { background: rgba(220, 38, 38, 0.12); color: var(--danger); }
+
+    /* ================= НИЖНИЙ TAB BAR ================= */
+    .tab-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: var(--tab-h);
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 50;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--hint);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+    }
+    .tab-btn.active { color: var(--btn); }
+
+    .tab-badge {
+      position: absolute;
+      top: 7px;
+      margin-left: 22px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 99px;
+    }
+
+    .hidden { display: none !important; }
+
+    [class*="netlify"], [id*="netlify"], a[href*="netlify.com"] {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+  </style>
 </head>
 <body>
-<div id="screen-loading" class="center hint">Подключение к мастерской…</div>
-<div id="screen-outside" class="center" hidden><h1>🔒 Вход только через Telegram</h1><p class="hint">Откройте приложение через официального бота.</p></div>
-<div id="screen-pending" class="center" hidden><h1>⏳ Ожидание подтверждения</h1><p class="hint">Заявка отправлена учителю. После подтверждения закройте и снова откройте приложение.</p><small id="pid"></small></div>
 
-<div id="app" hidden>
-<header class="mat"><span></span><b id="htitle">Алые Паруса</b><button onclick="$('intro').hidden=false" aria-label="Как всё устроено">?</button></header>
-<main>
-<section id="tab-feed" class="view on">
-  <div id="feed"></div>
-  <div class="toolbar mat">
-    <select id="contest" onchange="loadSubs()" aria-label="Конкурс"></select>
-    <select id="sort" onchange="renderFeed()" aria-label="Сортировка"><option value="popular">Популярные</option><option value="unpopular">Непопулярные</option><option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option></select>
+  <div id="screen-loading" class="full-center">
+    <div class="subtitle">Подключение к мастерской...</div>
   </div>
-</section>
-<section id="tab-upload" class="view page">
-  <div class="head" style="display:flex;justify-content:space-between;gap:8px"><span id="clabel">Конкурс не выбран</span><span id="role">Ученик</span></div>
-  <div class="group"><input id="mname" class="field" placeholder="Название модели" maxlength="60"><textarea id="mdesc" class="field" placeholder="Что это и в какой программе сделано" maxlength="240"></textarea></div>
-  <div class="head">3D-файл: STL, OBJ или GLB, до 20 МБ</div>
-  <div class="group"><label class="field"><span id="flabel">Выбрать файл</span><input type="file" id="mfile" accept=".stl,.obj,.glb" hidden onchange="const f=this.files[0];if(f)$('flabel').textContent=f.name+' ('+(f.size/1048576).toFixed(1)+' МБ)'"></label></div>
-  <button class="primary" id="ubtn" onclick="upload()">Опубликовать в ленту</button>
-</section>
-<section id="tab-review" class="view page">
-  <div class="head">Оценка приложения</div><div class="group stars" id="stars"></div>
-  <div class="head">Что отметить</div><div class="group list" id="chips"></div>
-  <div class="head">Комментарий</div><div class="group"><textarea id="fmsg" class="field" placeholder="Идея или замечание (необязательно)" maxlength="500"></textarea></div>
-  <button class="primary" id="fbtn" onclick="sendFeedback()">Отправить отзыв</button>
-</section>
-<section id="tab-admin" class="view page">
-  <div class="head">Новый конкурс</div><div class="group"><input id="ctitle" class="field" placeholder="Название конкурса" maxlength="60"></div>
-  <button class="primary" id="cbtn" onclick="createContest()">Создать конкурс</button>
-  <div class="head">Заявки на вход</div><div class="group" id="pending"></div>
-  <div class="head">Отзывы о приложении</div><div class="group" id="fstats"></div>
-</section>
-</main>
-<nav class="mat">
-  <button id="nav-feed" class="on" onclick="go('feed')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>Лента</button>
-  <button id="nav-upload" onclick="go('upload')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Загрузить</button>
-  <button id="nav-review" onclick="go('review')"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6-4.5-4.2 6.1-.8z"/></svg>Отзыв</button>
-  <button id="nav-admin" onclick="go('admin')" hidden><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Управление<b id="abadge"></b></button>
-</nav>
-</div>
-<div id="intro" class="veil" hidden onclick="if(event.target===this)closeIntro()"><div class="sheet" role="dialog" aria-modal="true">
-  <div class="grab"></div><h2>Как всё устроено</h2>
-  <div class="step"><i>📤</i><div><b>Загрузи модель</b><br><small>Добавь свою 3D-работу в конкурс.</small></div></div>
-  <div class="step"><i>👆</i><div><b>Листай, крути, голосуй</b><br><small>Свайп вверх-вниз листает, вбок крутит. «3D-осмотр» даёт 360° и зум.</small></div></div>
-  <div class="step"><i>🖨️</i><div><b>Победитель печатается</b><br><small>Модель-лидер отправится на 3D-принтер.</small></div></div>
-  <button class="primary" onclick="closeIntro()">Понятно</button>
-</div></div>
+
+  <div id="screen-outside" class="full-center hidden">
+    <div class="lock-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <h1 class="title-lg">Вход только через Telegram</h1>
+    <p class="subtitle">Эта площадка закрыта для прямого доступа из браузера. Откройте официального бота в Telegram.</p>
+  </div>
+
+  <div id="screen-pending" class="full-center hidden">
+    <div class="lock-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+    <h1 class="title-lg">Ожидание подтверждения</h1>
+    <p class="subtitle">Заявка отправлена учителю. Как только он подтвердит ваш профиль, закройте и снова откройте приложение.</p>
+    <div class="role-pill" id="pending-id-pill">ID: —</div>
+  </div>
+
+  <div id="app-shell" class="hidden">
+
+    <!-- ВКЛАДКА 1: ЛЕНТА SHORTS -->
+    <section id="tab-feed">
+      <div class="feed-topbar">
+        <select id="contestSelect" onchange="loadSubmissions()"></select>
+        <select id="sortSelect" onchange="renderSlides()">
+          <option value="popular">Популярные</option>
+          <option value="unpopular">Непопулярные</option>
+          <option value="newest">Сначала новые</option>
+          <option value="oldest">Сначала старые</option>
+        </select>
+      </div>
+
+      <div id="shortsContainer" class="shorts-container"></div>
+    </section>
+
+    <!-- ВКЛАДКА 2: ЗАГРУЗКА МОДЕЛИ -->
+    <section id="tab-upload" class="page-tab hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Новая модель</h1>
+          <p class="page-sub" id="upload-contest-label">Конкурс не выбран</p>
+        </div>
+        <span class="role-pill" id="role-badge">Ученик</span>
+      </div>
+
+      <div class="card">
+        <input type="text" id="modelName" class="field" placeholder="Название 3D-модели" maxlength="60" />
+        <textarea id="modelDesc" class="field" placeholder="Краткое описание: что это за модель, в какой программе сделана..." maxlength="240"></textarea>
+
+        <label class="file-drop" for="modelFile">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--btn)" stroke-width="2" style="margin-bottom:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span id="fileLabelText" style="font-size:14px; font-weight:600;">Выбрать 3D-файл</span>
+          <span style="font-size:12px; color:var(--hint); margin-top:2px;">Форматы .STL, .OBJ, .GLB (до 20 МБ)</span>
+        </label>
+        <input type="file" id="modelFile" accept=".stl,.obj,.glb" class="hidden" onchange="onFilePicked()" />
+
+        <button class="primary-btn" id="uploadBtn" onclick="uploadModel()">Опубликовать в ленту</button>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 3: ПАНЕЛЬ УЧИТЕЛЯ -->
+    <section id="tab-admin" class="page-tab hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Управление</h1>
+          <p class="page-sub">Алые Паруса · 3D-мастерская</p>
+        </div>
+        <span class="role-pill">Админ</span>
+      </div>
+
+      <p class="section-label">Запустить конкурс</p>
+      <div class="card">
+        <input type="text" id="contestTitle" class="field" placeholder="Название нового конкурса" maxlength="60" />
+        <button class="primary-btn" id="createContestBtn" onclick="createContest()">Создать конкурс</button>
+      </div>
+
+      <p class="section-label">Заявки учеников на вход</p>
+      <div class="card" id="pendingUsersList">
+        <div class="user-meta">Новых заявок нет</div>
+      </div>
+    </section>
+
+    <!-- НИЖНИЙ TAB BAR -->
+    <nav class="tab-bar">
+      <button class="tab-btn active" id="nav-feed" onclick="switchTab('feed')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>Лента</span>
+      </button>
+      <button class="tab-btn" id="nav-upload" onclick="switchTab('upload')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        <span>Загрузить</span>
+      </button>
+      <button class="tab-btn hidden" id="nav-admin" onclick="switchTab('admin')">
+        <span class="tab-badge hidden" id="admin-badge">0</span>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Управление</span>
+      </button>
+    </nav>
+  </div>
 
 <script>
-const RAW_SUPABASE_URL = 'ВСТАВЬТЕ_СЮДА_PROJECT_URL';
-const RAW_SUPABASE_KEY = 'ВСТАВЬТЕ_СЮДА_PUBLISHABLE_KEY';
-const TEACHER_IDS = [7271402712, 327142603];
-const FEEDBACK_TABLE = 'feedback';
+  // === НАСТРОЙКИ (ВПИШИТЕ СВОИ КЛЮЧИ SUPABASE) ===
+  const RAW_SUPABASE_URL = 'https://kqxbnrspserqikfrgrgn.supabase.co';
+  const RAW_SUPABASE_KEY = 'sb_publishable_20KNn6TheNBUejMzRnwKjw_khWJTXaM';
+  const TEACHER_IDS = [7271402712, 327142603];
 
-const $ = id => document.getElementById(id);
-const tg = window.Telegram?.WebApp, me = tg?.initDataUnsafe?.user;
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-let lastTap = 0, plastic = '#d4342c', disc;
-const haptic = (t = 'light') => { if (Date.now() - lastTap < 100) return; lastTap = Date.now(); tg?.HapticFeedback?.impactOccurred(t); };
-addEventListener('click', e => { const b = e.target.closest('button,label,select'); if (b) haptic(b.matches('.primary,[data-a="3d"]') ? 'medium' : 'light'); }, true);
-const success = () => tg?.HapticFeedback?.notificationOccurred('success');
-const notify = m => tg?.showAlert ? tg.showAlert(String(m).slice(0, 250)) : alert(m);
-const ask = m => new Promise(r => tg?.isVersionAtLeast?.('6.2') ? tg.showConfirm(m, r) : r(confirm(m)));
-let db, uid, fullName, author, isTeacher, subs = [], list = [], likes = {}, obs;
-let R, scene, cam, ctl, pivot, clay, idx = -1, token = 0, inspect = false, rating = 0, voting = false;
-const cache = new Map();
-new MutationObserver(() => document.querySelectorAll('[class*="netlify"],[id*="netlify"],a[href*="netlify.com"]').forEach(el => el.remove())).observe(document.documentElement, { childList: true, subtree: true });
+  const REACTIONS = [
+    { key: 'heart', icon: '❤️' },
+    { key: 'fire',  icon: '🔥' },
+    { key: 'star',  icon: '🤩' },
+    { key: 'print', icon: '🖨️' }
+  ];
 
-function showScreen(id) { ['screen-loading','screen-outside','screen-pending','app'].forEach(s => $(s).hidden = s !== id); }
+  new MutationObserver(() => {
+    document.querySelectorAll('[class*="netlify"], [id*="netlify"], a[href*="netlify.com"]').forEach(el => el.remove());
+  }).observe(document.documentElement, { childList: true, subtree: true });
 
-async function init() {
-  if (!(tg?.initData && me?.id)) return showScreen('screen-outside');
-  tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
-  const url = RAW_SUPABASE_URL.replace(/\s+/g, ''), key = RAW_SUPABASE_KEY.replace(/\s+/g, '');
-  if (!window.supabase || !window.THREE) { showScreen('screen-outside'); return notify('Не загрузились библиотеки 3D. Проверьте интернет или VPN.'); }
-  if (!url.startsWith('http') || !key || key.includes('ВСТАВЬТЕ')) {
-    showScreen('screen-outside'); return notify('В файле index.html не вписаны ключи Supabase!');
+  const tg = window.Telegram?.WebApp;
+  const tgUser = tg?.initDataUnsafe?.user;
+  const hasRealSession = Boolean(tg && tg.initData && tgUser && tgUser.id);
+
+  function notify(msg) {
+    if (tg && tg.showAlert) {
+      tg.showAlert(String(msg));
+    } else {
+      alert(String(msg));
+    }
   }
-  db = window.supabase.createClient(url, key);
-  uid = Number(me.id);
-  fullName = `${me.first_name || ''} ${me.last_name || ''}`.trim() || 'Участник';
-  author = me.username ? '@' + me.username : fullName;
-  isTeacher = TEACHER_IDS.includes(uid);
-  $('pid').textContent = 'ID: ' + uid;
-  if (isTeacher) return openApp();
-  const { data, error } = await db.from('users').select('is_approved').eq('tg_user_id', uid).maybeSingle();
-  if (error) { $('screen-loading').textContent = 'Нет связи с сервером. Откройте приложение ещё раз.'; return; }
-  if (data?.is_approved) return openApp();
-  if (!data) await db.rpc('register_student', { p_tg_id: uid, p_name: fullName, p_username: me.username || '' });
-  showScreen('screen-pending');
-}
 
-function openApp() {
-  showScreen('app');
-  initGL(); initReview();
-  if (isTeacher) { $('nav-admin').hidden = false; $('role').textContent = 'Учитель'; loadPending(); }
-  let seen; try { seen = localStorage.getItem('ap_intro'); } catch {}
-  $('intro').hidden = !!seen;
-  loadContests();
-}
-function closeIntro() { $('intro').hidden = true; try { localStorage.setItem('ap_intro', '1'); } catch {} }
+  function showOnly(id) {
+    ['screen-loading', 'screen-outside', 'screen-pending', 'app-shell'].forEach(s => {
+      document.getElementById(s).classList.add('hidden');
+    });
+    document.getElementById(id).classList.remove('hidden');
+  }
 
-function go(t) {
-  $('htitle').textContent = { feed: 'Алые Паруса', upload: 'Новая модель', review: 'Отзыв', admin: 'Управление' }[t];
-  setInspect(false); document.activeElement?.blur();
-  ['feed','upload','review','admin'].forEach(n => {
-    $('tab-' + n).classList.toggle('on', n === t);
-    $('nav-' + n).classList.toggle('on', n === t);
-  });
-  if (t === 'admin') { loadPending(); loadFeedback(); }
-  if (t === 'feed') { const el = $('feed').children[idx]; if (el) $('feed').scrollTop = el.offsetTop - $('feed').children[0].offsetTop; resize(); }
-}
+  let db = null;
+  let userId = null;
+  let fullName = '';
+  let username = '';
+  let isTeacher = false;
+  let currentSubmissions = [];
+  let myLikesMap = {};
+  let activeSlidesData = [];
+  let activeViewer = null;
+  let currentSlideIdx = -1;
+  let slideObserver = null;
+  const modelBlobCache = new Map();
 
-/* ---------- Клавиатура ---------- */
-const isField = el => el?.matches?.('input:not([type=file]),textarea');
-addEventListener('focusin', e => {
-  if (!isField(e.target)) return;
-  document.body.classList.add('kb');
-  setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
-});
-addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) document.body.classList.remove('kb'); }, 150));
+  async function init() {
+    if (!hasRealSession) {
+      showOnly('screen-outside');
+      return;
+    }
 
-/* ---------- Конкурсы и лента ---------- */
-async function loadContests() {
-  const { data, error } = await db.from('contests').select('*').eq('is_active', true).order('id', { ascending: false });
-  if (error) return notify('Ошибка загрузки конкурсов: ' + error.message);
-  $('contest').innerHTML = data.length ? data.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join('') : '<option value="">Нет конкурсов</option>';
-  loadSubs();
-}
+    tg.ready();
+    tg.expand();
+    if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
 
-async function fetchData() {
-  const cid = Number($('contest').value);
-  if (!cid) { subs = []; return true; }
-  const [a, b] = await Promise.all([
-    db.from('submissions').select('*').eq('contest_id', cid),
-    db.from('likes').select('submission_id, emoji').eq('tg_user_id', uid)
-  ]);
-  if (a.error || b.error) { notify('Не удалось обновить ленту. Проверьте интернет.'); return false; }
-  if (cid !== Number($('contest').value)) return false;
-  subs = a.data;
-  likes = Object.fromEntries(b.data.map(l => [l.submission_id, l.emoji || 'heart']));
-  return true;
-}
+    if (!window.supabase || !window.THREE) {
+      showOnly('screen-outside');
+      notify('Не загрузились библиотеки 3D. Проверьте интернет или VPN.');
+      return;
+    }
 
-async function loadSubs() {
-  const s = $('contest');
-  $('clabel').textContent = s.value ? 'Конкурс: ' + s.options[s.selectedIndex].text : 'Учитель ещё не создал конкурс';
-  if (await fetchData()) renderFeed();
-}
+    const cleanUrl = RAW_SUPABASE_URL.replace(/\s+/g, '');
+    const cleanKey = RAW_SUPABASE_KEY.replace(/\s+/g, '');
 
-const byLikes = (a, b) => (b.likes_count || 0) - (a.likes_count || 0) || b.id - a.id;
+    if (!cleanUrl.startsWith('http') || !cleanKey || cleanKey.includes('ВСТАВЬТЕ')) {
+      showOnly('screen-outside');
+      notify('В файле index.html не вписаны ключи Supabase!');
+      return;
+    }
 
-function renderFeed() {
-  const box = $('feed'), mode = $('sort').value;
-  setInspect(false); token++; idx = -1; obs?.disconnect(); clearModel();
-  list = [...subs].sort({ popular: byLikes, unpopular: (a, b) => -byLikes(a, b), newest: (a, b) => b.id - a.id, oldest: (a, b) => a.id - b.id }[mode]);
-  if (!list.length) { box.innerHTML = '<p class="hint" style="text-align:center;padding:120px 20px">' + ($('contest').value ? 'Пока нет работ. Загрузи первую во вкладке «Загрузить».' : 'Пока нет активных конкурсов') + '</p>'; return; }
-  box.innerHTML = list.map((s, i) => `
-  <article class="slide" data-i="${i}" data-id="${s.id}">
-    <div class="stage">
-      <div class="msg" data-a="retry">Загрузка 3D…</div>
-      <div class="tag">${i + 1} из ${list.length}${i ? '' : ' · ↔ крутить, ↕ листать'}</div>
-      <div class="arrows"><button class="mat" data-a="prev" aria-label="Предыдущая" ${i ? '' : 'disabled'}>↑</button><button class="mat" data-a="next" aria-label="Следующая">↓</button></div>
-      <button class="go3d mat" data-a="3d">3D-осмотр</button>
-      <button class="done mat" data-a="done">Готово</button>
-      <div class="panel mat">
-        <button data-a="spin">Вращение</button><button data-a="reset">Сброс</button>
-        ${s.file_ext.toLowerCase() === 'stl' ? [['#f2f2f2','Белый'],['#d4342c','Алый'],['#3a3d42','Графитовый']].map(([c, n]) => `<button class="sw" data-a="color" data-c="${c}" style="--c:${c}" aria-label="${n}" title="${n}"></button>`).join('') : ''}
+    db = window.supabase.createClient(cleanUrl, cleanKey);
+    userId = Number(tgUser.id);
+    fullName = `${tgUser.first_name || ''} ${tgUser.last_name || ''}`.trim() || 'Участник';
+    username = tgUser.username || '';
+    isTeacher = TEACHER_IDS.includes(userId);
+
+    document.getElementById('pending-id-pill').innerText = `ID: ${userId}`;
+
+    if (isTeacher) {
+      openApp();
+      loadPendingUsers();
+      return;
+    }
+
+    const { data: existingUser } = await db
+      .from('users')
+      .select('is_approved')
+      .eq('tg_user_id', userId)
+      .maybeSingle();
+
+    if (!existingUser) {
+      await db.rpc('register_student', {
+        p_tg_id: userId,
+        p_name: fullName,
+        p_username: username
+      });
+      showOnly('screen-pending');
+      return;
+    }
+
+    if (existingUser.is_approved) {
+      openApp();
+    } else {
+      showOnly('screen-pending');
+    }
+  }
+
+  function openApp() {
+    showOnly('app-shell');
+    if (isTeacher) {
+      document.getElementById('role-badge').innerText = 'Учитель';
+      document.getElementById('nav-admin').classList.remove('hidden');
+    }
+    loadContests();
+  }
+
+  function switchTab(tab) {
+    if (tg?.HapticFeedback) tg.HapticFeedback.selectionChanged();
+    ['feed', 'upload', 'admin'].forEach(t => {
+      document.getElementById(`tab-${t}`).classList.add('hidden');
+      document.getElementById(`nav-${t}`)?.classList.remove('active');
+    });
+    document.getElementById(`tab-${tab}`).classList.remove('hidden');
+    document.getElementById(`nav-${tab}`)?.classList.add('active');
+
+    if (tab === 'admin') loadPendingUsers();
+    if (tab === 'feed') {
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+    }
+  }
+
+  async function loadPendingUsers() {
+    const { data } = await db.from('users').select('*').eq('is_approved', false).order('created_at', { ascending: true });
+    const list = document.getElementById('pendingUsersList');
+    const badge = document.getElementById('admin-badge');
+
+    if (!data || data.length === 0) {
+      badge.classList.add('hidden');
+      list.innerHTML = '<div class="user-meta">Новых заявок нет</div>';
+      return;
+    }
+
+    badge.innerText = data.length;
+    badge.classList.remove('hidden');
+
+    list.innerHTML = data.map(u => `
+      <div class="user-item">
+        <div>
+          <div class="user-name">${escapeHtml(u.full_name)}</div>
+          <div class="user-meta">${u.username ? '@' + escapeHtml(u.username) + ' · ' : ''}ID ${u.tg_user_id}</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn-sm btn-approve" onclick="approveUser(${u.tg_user_id}, true)">Принять</button>
+          <button class="btn-sm btn-reject" onclick="approveUser(${u.tg_user_id}, false)">✕</button>
+        </div>
       </div>
-    </div>
-    <div class="info">
-      <h3>${esc(s.model_name)} <b class="gold" hidden>ТОП-1</b></h3>
-      <small>${esc(s.author_name)}, .${esc(s.file_ext.toUpperCase())}</small>
-      ${s.description ? `<button class="desc" data-a="desc">${esc(s.description)}</button>` : ''}
-    </div>
-    <div class="react">${[['heart','❤️'],['fire','🔥'],['star','🤩'],['print','🖨️']].map(([k, ic]) => `<button data-a="react" data-k="${k}">${ic}<span></span></button>`).join('')}</div>
-    ${isTeacher ? '<div class="row"><button data-a="dl">⬇️ Скачать</button><button class="danger" data-a="del">Удалить</button></div>' : ''}
-  </article>`).join('') + `<article class="slide end" data-i="${list.length}"><i>✓</i><h2>Все работы просмотрены</h2><button class="primary" data-a="leader">Вернуться к лидеру (ТОП-1)</button></article>`;
-  paint();
-  obs = new IntersectionObserver(es => es.forEach(e => { if (e.intersectionRatio >= .6) show(+e.target.dataset.i); }), { root: box, threshold: .6 });
-  [...box.children].forEach(el => obs.observe(el));
-  box.scrollTop = 0; show(0);
-}
+    `).join('');
+  }
 
-function goTo(i) {
-  const f = $('feed'), c = f.children;
-  if (c[i] && !inspect) f.scrollTo({ top: c[i].offsetTop - c[0].offsetTop, behavior: 'smooth' });
-}
-addEventListener('keydown', e => {
-  const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key];
-  if (!d || !$('tab-feed').classList.contains('on') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
-  e.preventDefault(); goTo(Math.round($('feed').scrollTop / $('feed').clientHeight) + d);
-});
-
-function paint() {
-  const top = [...subs].sort(byLikes)[0];
-  $('feed').querySelectorAll('.slide').forEach(el => {
-    const s = subs.find(x => x.id == el.dataset.id); if (!s) return;
-    el.querySelector('.gold').hidden = !(s.id === top.id && s.likes_count > 0);
-    const r = s.reactions || {};
-    el.querySelectorAll('[data-k]').forEach(b => {
-      const k = b.dataset.k;
-      b.lastChild.textContent = r[k] ?? (k === 'heart' && !Object.keys(r).length ? s.likes_count || 0 : 0);
-      b.classList.toggle('on', likes[s.id] === k);
+  async function approveUser(studentId, approve) {
+    const { error } = await db.rpc('admin_approve_user', {
+      p_teacher_id: userId,
+      p_student_id: studentId,
+      p_approve: approve
     });
-  });
-}
-
-$('feed').onclick = async e => {
-  const b = e.target.closest('[data-a]'); if (!b) return;
-  if (b.dataset.a === 'leader') {
-    const top = [...subs].sort(byLikes)[0], f = $('feed'), c = f.children;
-    f.scrollTop = c[list.findIndex(x => x.id === top.id)].offsetTop - c[0].offsetTop; return;
+    if (error) return notify('Ошибка: ' + error.message);
+    if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    loadPendingUsers();
   }
-  const el = b.closest('.slide'), i = +el.dataset.i, s = list[i], a = b.dataset.a;
-  if (a === '3d') { show(i); setInspect(true); haptic('medium'); }
-  if (a === 'done') setInspect(false);
-  if (a === 'prev') goTo(i - 1);
-  if (a === 'next') goTo(i + 1);
-  if (a === 'reset') { ctl.reset(); pivot.rotation.set(0, 0, 0); haptic(); }
-  if (a === 'spin') { ctl.autoRotate = !ctl.autoRotate; mark(); }
-  if (a === 'color') { plastic = b.dataset.c; clay.color.set(plastic); mark(); }
-  if (a === 'desc') b.classList.toggle('open');
-  if (a === 'retry') { idx = -1; show(i); }
-  if (a === 'dl') { const u = s.file_url + '?download'; tg.openLink ? tg.openLink(u) : open(u); }
-  if (a === 'del') remove(s);
-  if (a === 'react' && !voting) {
-    voting = true; haptic();
-    const { error } = await db.rpc('react_model', { p_tg_id: uid, p_sub_id: s.id, p_emoji: b.dataset.k });
-    if (error) notify('Ошибка голоса: ' + error.message);
-    else if (await fetchData()) paint();
-    voting = false;
+
+  async function loadContests() {
+    const { data, error } = await db.from('contests').select('*').eq('is_active', true).order('id', { ascending: false });
+    if (error) return notify('Ошибка загрузки конкурсов: ' + error.message);
+
+    const select = document.getElementById('contestSelect');
+    const label = document.getElementById('upload-contest-label');
+
+    if (!data || data.length === 0) {
+      select.innerHTML = '<option value="">Нет активных конкурсов</option>';
+      label.innerText = 'Сначала учитель должен создать конкурс';
+      document.getElementById('shortsContainer').innerHTML = '<div class="full-center" style="color:var(--hint);">Пока нет активных конкурсов</div>';
+      return;
+    }
+
+    select.innerHTML = data.map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');
+    updateUploadContestLabel();
+    loadSubmissions();
   }
-};
 
-/* Горизонтальный свайп крутит модель, вертикальный остаётся браузеру */
-let drag = null;
-$('feed').addEventListener('pointerdown', e => {
-  drag = !inspect && e.target.closest('.stage') && !e.target.closest('button') ? { x: e.clientX, y: e.clientY, last: e.clientX } : null;
-});
-$('feed').addEventListener('pointermove', e => {
-  if (!drag) return;
-  if (Math.abs(e.clientX - drag.x) > Math.abs(e.clientY - drag.y)) pivot.rotation.y += (e.clientX - drag.last) * .012;
-  drag.last = e.clientX;
-});
-['pointerup','pointercancel'].forEach(n => addEventListener(n, () => drag = null));
+  function updateUploadContestLabel() {
+    const select = document.getElementById('contestSelect');
+    const text = select.options[select.selectedIndex]?.text || '';
+    document.getElementById('upload-contest-label').innerText = text ? `Конкурс: ${text}` : 'Конкурс не выбран';
+  }
 
-/* ---------- 3D: один рендерер на всё приложение ---------- */
-function initGL() {
-  R = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
-  scene = new THREE.Scene();
-  cam = new THREE.PerspectiveCamera(42, 1, .1, 2000);
-  cam.position.set(0, 25, 80);
-  pivot = new THREE.Group(); scene.add(pivot, new THREE.HemisphereLight(0xffffff, 0x555560, .55));
-  // трёхточечный свет: ключевой, заполняющий, контровой
-  [[.75, 40, 60, 50], [.3, -60, 20, 40], [.45, -10, 50, -60]].forEach(([p, x, y, z]) => { const l = new THREE.DirectionalLight(0xffffff, p); l.position.set(x, y, z); scene.add(l); });
-  clay = new THREE.MeshStandardMaterial({ color: plastic, roughness: .55 });
-  disc = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.2, 64), new THREE.MeshStandardMaterial({ color: 0x8e8e93, transparent: true, opacity: .3 }));
-  disc.visible = false; scene.add(disc);
-  ctl = new THREE.OrbitControls(cam, R.domElement);
-  ctl.enableDamping = true; ctl.enablePan = false; ctl.autoRotateSpeed = 2;
-  setInspect(false);
-  (function loop() {
-    requestAnimationFrame(loop);
-    if (document.hidden || !$('tab-feed').classList.contains('on') || !R.domElement.isConnected) return;
-    ctl.update(); R.render(scene, cam);
-  })();
-}
+  async function createContest() {
+    const input = document.getElementById('contestTitle');
+    const title = input.value.trim();
+    if (!title) return notify('Введите название конкурса');
 
-function mark() {
-  const el = $('feed').children[idx]; if (!el) return;
-  el.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x.dataset.c === plastic));
-  el.querySelector('[data-a=spin]')?.classList.toggle('on', ctl.autoRotate);
-}
+    const btn = document.getElementById('createContestBtn');
+    btn.disabled = true;
+    btn.innerText = 'Создание...';
 
-function setInspect(on) {
-  if (!ctl) return;
-  inspect = on; ctl.enabled = on; ctl.autoRotate = on;
-  R.domElement.style.pointerEvents = on ? 'auto' : 'none';
-  R.domElement.style.touchAction = on ? 'none' : 'pan-y';
-  $('feed').classList.toggle('lock', on);
-  [...$('feed').children].forEach((el, i) => el.classList.toggle('inspect', on && i === idx));
-  if (on) mark();
-}
+    const { error } = await db.rpc('admin_create_contest', {
+      p_teacher_id: userId,
+      p_title: title
+    });
 
-function resize() {
-  const st = R?.domElement.parentElement;
-  if (!st?.clientHeight) return;
-  R.setSize(st.clientWidth, st.clientHeight);
-  cam.aspect = st.clientWidth / st.clientHeight; cam.updateProjectionMatrix();
-}
-const sizer = new ResizeObserver(resize);
+    btn.disabled = false;
+    btn.innerText = 'Создать конкурс';
 
-function clearModel() {
-  pivot.traverse(c => {
-    c.geometry?.dispose();
-    [].concat(c.material || []).forEach(m => m !== clay && m.dispose());
+    if (error) return notify('Ошибка создания: ' + error.message);
+
+    input.value = '';
+    if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    notify('Конкурс «' + title + '» запущен!');
+    await loadContests();
+    switchTab('feed');
+  }
+
+  function onFilePicked() {
+    const file = document.getElementById('modelFile').files[0];
+    const label = document.getElementById('fileLabelText');
+    if (file) {
+      const mb = (file.size / (1024 * 1024)).toFixed(1);
+      label.innerText = `${file.name} (${mb} МБ)`;
+    } else {
+      label.innerText = 'Выбрать 3D-файл';
+    }
+  }
+
+  async function uploadModel() {
+    const contestId = Number(document.getElementById('contestSelect').value);
+    const modelName = document.getElementById('modelName').value.trim();
+    const modelDesc = document.getElementById('modelDesc').value.trim();
+    const fileInput = document.getElementById('modelFile');
+    const file = fileInput.files[0];
+
+    if (!contestId) return notify('Нет активного конкурса для загрузки');
+    if (!modelName) return notify('Введите название модели');
+    if (!file) return notify('Выберите файл (.stl, .obj или .glb)');
+    if (file.size > 20 * 1024 * 1024) return notify('Файл слишком большой (максимум 20 МБ)');
+
+    const btn = document.getElementById('uploadBtn');
+    btn.disabled = true;
+    btn.innerText = 'Загрузка...';
+
+    const ext = file.name.split('.').pop().toLowerCase();
+    const fileName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+    const { error: upErr } = await db.storage.from('models').upload(fileName, file);
+    if (upErr) {
+      btn.disabled = false;
+      btn.innerText = 'Опубликовать в ленту';
+      return notify('Ошибка загрузки файла: ' + upErr.message);
+    }
+
+    const { data: urlData } = db.storage.from('models').getPublicUrl(fileName);
+
+    const { error: dbErr } = await db.rpc('submit_model', {
+      p_contest_id: contestId,
+      p_tg_id: userId,
+      p_author: username ? `@${username}` : fullName,
+      p_model: modelName,
+      p_desc: modelDesc,
+      p_url: urlData.publicUrl,
+      p_ext: ext
+    });
+
+    btn.disabled = false;
+    btn.innerText = 'Опубликовать в ленту';
+
+    if (dbErr) return notify('Ошибка сохранения: ' + dbErr.message);
+
+    document.getElementById('modelName').value = '';
+    document.getElementById('modelDesc').value = '';
+    fileInput.value = '';
+    document.getElementById('fileLabelText').innerText = 'Выбрать 3D-файл';
+
+    if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    await loadSubmissions();
+    switchTab('feed');
+  }
+
+  async function loadSubmissions() {
+    updateUploadContestLabel();
+    const contestId = Number(document.getElementById('contestSelect').value);
+    if (!contestId) return;
+
+    const [{ data: subs }, { data: myLikes }] = await Promise.all([
+      db.from('submissions').select('*').eq('contest_id', contestId),
+      db.from('likes').select('submission_id, emoji').eq('tg_user_id', userId)
+    ]);
+
+    currentSubmissions = subs || [];
+    myLikesMap = {};
+    (myLikes || []).forEach(l => {
+      myLikesMap[l.submission_id] = l.emoji || 'heart';
+    });
+
+    renderSlides();
+  }
+
+  function destroyActiveViewer() {
+    if (activeViewer) {
+      activeViewer.cancelled = true;
+      if (activeViewer.renderer) {
+        activeViewer.renderer.dispose();
+        activeViewer.renderer.forceContextLoss?.();
+      }
+      if (activeViewer.container) {
+        activeViewer.container.innerHTML = '';
+      }
+      activeViewer = null;
+    }
+  }
+
+  function activateSlideViewer(idx) {
+    if (idx === currentSlideIdx && activeViewer && !activeViewer.cancelled) return;
+    currentSlideIdx = idx;
+    destroyActiveViewer();
+
+    const item = activeSlidesData[idx];
+    if (!item) return;
+
+    init3DViewer(`viewer-${item.id}`, item.file_url, item.file_ext);
+
+    const nextItem = activeSlidesData[idx + 1];
+    if (nextItem && !modelBlobCache.has(nextItem.file_url)) {
+      fetchAndCacheModel(nextItem.file_url).catch(() => {});
+    }
+  }
+
+  function goToSlide(index) {
+    const container = document.getElementById('shortsContainer');
+    const slides = container.querySelectorAll('.short-slide');
+    if (slides[index]) {
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      slides[index].scrollIntoView({ behavior: 'smooth' });
+      activateSlideViewer(index);
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    if (document.getElementById('tab-feed').classList.contains('hidden')) return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+      e.preventDefault();
+      goToSlide(currentSlideIdx + 1);
+    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+      e.preventDefault();
+      goToSlide(currentSlideIdx - 1);
+    }
   });
-  pivot.clear();
-  if (disc) disc.visible = false;
-}
 
-function getBlob(url, onPct) {
-  if (!cache.has(url)) {
-    const p = (async () => {
-      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 60000);
-      try {
-        const res = await fetch(url, { signal: ac.signal });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const total = +res.headers.get('content-length'), rd = res.body.getReader(), parts = [];
-        for (let got = 0;;) {
-          const { done, value } = await rd.read();
-          if (done) break;
-          parts.push(value); got += value.length;
-          if (total) onPct?.(Math.min(99, Math.round(got / total * 100)));
+  function renderSlides(keepIndex = 0) {
+    destroyActiveViewer();
+    if (slideObserver) {
+      slideObserver.disconnect();
+      slideObserver = null;
+    }
+    currentSlideIdx = -1;
+
+    const container = document.getElementById('shortsContainer');
+    const sortMode = document.getElementById('sortSelect').value;
+
+    if (!currentSubmissions.length) {
+      activeSlidesData = [];
+      container.innerHTML = '<div class="full-center" style="color:var(--hint);">В этом конкурсе пока нет работ.<br>Станьте первым во вкладке «Загрузить».</div>';
+      return;
+    }
+
+    const byPopularity = [...currentSubmissions].sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0) || b.id - a.id);
+    const leaderId = (byPopularity[0]?.likes_count || 0) > 0 ? byPopularity[0].id : null;
+
+    let sorted = [...currentSubmissions];
+    if (sortMode === 'popular') {
+      sorted.sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0) || b.id - a.id);
+    } else if (sortMode === 'unpopular') {
+      sorted.sort((a, b) => (a.likes_count || 0) - (b.likes_count || 0) || a.id - b.id);
+    } else if (sortMode === 'newest') {
+      sorted.sort((a, b) => b.id - a.id);
+    } else if (sortMode === 'oldest') {
+      sorted.sort((a, b) => a.id - b.id);
+    }
+
+    activeSlidesData = sorted;
+    const total = sorted.length;
+    container.innerHTML = '';
+
+    sorted.forEach((item, idx) => {
+      const reactions = item.reactions || {};
+      const myEmoji = myLikesMap[item.id];
+
+      const reactionsHtml = REACTIONS.map(r => {
+        const count = reactions[r.key] ?? (r.key === 'heart' && Object.keys(reactions).length === 0 ? (item.likes_count || 0) : 0);
+        const isActive = myEmoji === r.key ? 'active' : '';
+        return `
+          <div class="rail-item">
+            <button class="rail-circle ${isActive}" onclick="reactModel(${item.id}, '${r.key}')">${r.icon}</button>
+            <span class="rail-label">${count}</span>
+          </div>
+        `;
+      }).join('');
+
+      const adminRailHtml = isTeacher ? `
+        <div class="rail-divider"></div>
+        <div class="rail-item">
+          <a href="${item.file_url}" download class="rail-circle" title="Скачать файл">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </a>
+          <span class="rail-label">Печать</span>
+        </div>
+        <div class="rail-item">
+          <button class="rail-circle danger" onclick="deleteSubmission(${item.id}, '${item.file_url}')" title="Удалить">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+          <span class="rail-label">Удалить</span>
+        </div>
+      ` : '';
+
+      const topNavHtml = total > 1 ? `
+        <div class="rail-top-nav">
+          <button class="rail-step" onclick="goToSlide(${idx - 1})" ${idx === 0 ? 'disabled' : ''} title="Предыдущая">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+          </button>
+          <button class="rail-step" onclick="goToSlide(${idx + 1})" ${idx === total - 1 ? 'disabled' : ''} title="Следующая">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+        </div>
+      ` : '<div></div>';
+
+      const slide = document.createElement('div');
+      slide.className = 'short-slide';
+      slide.dataset.idx = idx;
+      slide.innerHTML = `
+        <div class="stage-area">
+          <div id="viewer-${item.id}" class="viewer-canvas"></div>
+          ${total > 1 ? `<div class="slide-counter">${idx + 1} / ${total}</div>` : ''}
+          ${total > 1 ? `<div class="gesture-hint">Свайп ↕ справа</div>` : ''}
+
+          <div class="slide-info">
+            <div class="badge-row">
+              ${item.id === leaderId ? '<span class="badge badge-gold">ТОП-1</span>' : ''}
+              <span class="badge">${escapeHtml(item.file_ext.toUpperCase())}</span>
+            </div>
+            <div class="slide-author">${escapeHtml(item.author_name)}</div>
+            <h3 class="slide-title">${escapeHtml(item.model_name)}</h3>
+            ${item.description ? `<p class="slide-desc">${escapeHtml(item.description)}</p>` : ''}
+          </div>
+        </div>
+
+        <aside class="shorts-rail">
+          ${topNavHtml}
+          <div class="rail-actions">
+            ${reactionsHtml}
+            ${adminRailHtml}
+          </div>
+        </aside>
+      `;
+
+      container.appendChild(slide);
+    });
+
+    slideObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+          const idx = Number(entry.target.dataset.idx);
+          activateSlideViewer(idx);
         }
-        return URL.createObjectURL(new Blob(parts));
-      } finally { clearTimeout(t); }
-    })();
-    cache.set(url, p);
-    p.catch(() => cache.delete(url));
+      });
+    }, { root: container, threshold: 0.6 });
+
+    container.querySelectorAll('.short-slide').forEach(el => slideObserver.observe(el));
+
+    const targetIdx = Math.min(Math.max(0, keepIndex), total - 1);
+    const slides = container.querySelectorAll('.short-slide');
+    if (slides[targetIdx]) {
+      slides[targetIdx].scrollIntoView({ behavior: 'auto' });
+    }
+    activateSlideViewer(targetIdx);
   }
-  return cache.get(url);
-}
 
-const parse = (u, ext) => new Promise((ok, no) => {
-  ext = ext.toLowerCase();
-  if (ext === 'stl') new THREE.STLLoader().load(u, g => { g.computeVertexNormals(); const m = new THREE.Mesh(g, clay); m.rotation.x = -Math.PI / 2; ok(m); }, undefined, no);
-  else if (ext === 'obj') new THREE.OBJLoader().load(u, o => { o.traverse(c => { if (c.isMesh) c.material = clay; }); ok(o); }, undefined, no);
-  else new THREE.GLTFLoader().load(u, g => ok(g.scene), undefined, no);
-});
+  async function reactModel(subId, emojiKey) {
+    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+    const savedIdx = currentSlideIdx >= 0 ? currentSlideIdx : 0;
 
-async function show(i) {
-  if (i === idx || !list[i]) return;
-  setInspect(false);
-  idx = i; const my = ++token, s = list[i];
-  const st = $('feed').children[i].querySelector('.stage'), msg = st.querySelector('.msg');
-  clearModel(); sizer.disconnect(); st.prepend(R.domElement); sizer.observe(st); resize();
-  msg.hidden = false; msg.textContent = 'Загрузка 3D…';
-  try {
-    const url = await getBlob(s.file_url, p => { if (my === token) msg.textContent = `Загрузка 3D: ${p}%`; });
-    if (my !== token) return;
-    clay.color.set(s.file_ext.toLowerCase() === 'stl' ? plastic : '#d8d8dd');
-    const obj = await parse(url, s.file_ext);
-    if (my !== token) return;
-    const v = new THREE.Vector3(), box = new THREE.Box3().setFromObject(obj);
-    const k = 42 / (Math.max(...box.getSize(v).toArray()) || 1);
-    obj.position.sub(box.getCenter(v));
-    const g = new THREE.Group(); g.add(obj); g.scale.setScalar(k);
-    pivot.rotation.set(0, 0, 0); pivot.add(g);
-    box.getSize(v);
-    const r = Math.hypot(v.x, v.z) * k / 2 + 3;
-    disc.scale.set(r, 1, r); disc.position.y = -v.y * k / 2 - .7; disc.visible = true;
-    const d = 76 / Math.min(1, cam.aspect);
-    cam.position.set(0, d * .42, d); ctl.target.set(0, 0, 0); ctl.update(); ctl.saveState();
-    msg.hidden = true;
-  } catch (e) {
-    console.error(e);
-    if (my === token) msg.textContent = (e?.name === 'AbortError' ? 'Долгий ответ сервера (проверьте VPN)' : 'Не удалось открыть модель') + '. Нажмите, чтобы повторить';
-  }
-  if (list[i + 1]) getBlob(list[i + 1].file_url).catch(() => {});
-}
-
-/* ---------- Загрузка модели ---------- */
-async function upload() {
-  const cid = Number($('contest').value), name = $('mname').value.trim(), file = $('mfile').files[0];
-  if (!cid) return notify('Нет активного конкурса');
-  if (!name) return notify('Введите название модели');
-  if (!file) return notify('Выберите файл .stl, .obj или .glb');
-  const ext = file.name.split('.').pop().toLowerCase();
-  if (!['stl','obj','glb'].includes(ext)) return notify('Подходят только .stl, .obj и .glb');
-  if (file.size > 20 * 1048576) return notify('Файл больше 20 МБ');
-  const btn = $('ubtn'); btn.disabled = true; btn.textContent = 'Загрузка…';
-  try {
-    const path = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const bucket = db.storage.from('models');
-    const up = await bucket.upload(path, file);
-    if (up.error) throw up.error;
-    const { error } = await db.rpc('submit_model', {
-      p_contest_id: cid, p_tg_id: uid, p_author: author, p_model: name,
-      p_desc: $('mdesc').value.trim(), p_url: bucket.getPublicUrl(path).data.publicUrl, p_ext: ext
+    const { error } = await db.rpc('react_model', {
+      p_tg_id: userId,
+      p_sub_id: subId,
+      p_emoji: emojiKey
     });
-    if (error) throw error;
-    $('mname').value = $('mdesc').value = $('mfile').value = '';
-    $('flabel').textContent = 'Выбрать файл';
-    success(); go('feed'); loadSubs();
-  } catch (e) { notify('Не удалось опубликовать: ' + e.message); }
-  finally { btn.disabled = false; btn.textContent = 'Опубликовать в ленту'; }
-}
 
-/* ---------- Отзыв ---------- */
-function initReview() {
-  $('stars').innerHTML = [1,2,3,4,5].map(n => `<button aria-label="${n} из 5">★</button>`).join('');
-  $('chips').innerHTML = ['Удобно пользоваться','Трудно листать','Долго грузит','Есть идея'].map(t => `<button>${t}</button>`).join('');
-  $('stars').onclick = e => {
-    const n = [...$('stars').children].indexOf(e.target) + 1;
-    if (n) { rating = n; haptic(); [...$('stars').children].forEach((b, i) => b.classList.toggle('on', i < n)); }
-  };
-  $('chips').onclick = e => { if (e.target.tagName === 'BUTTON') { e.target.classList.toggle('on'); haptic(); } };
-}
+    if (error) return notify('Ошибка голоса: ' + error.message);
 
-async function sendFeedback() {
-  if (!rating) return notify('Поставьте оценку от 1 до 5 звёзд');
-  $('fbtn').disabled = true;
-  const { error } = await db.rpc('send_feedback', {
-    p_tg_id: uid, p_author: author, p_rating: rating,
-    p_category: [...$('chips').querySelectorAll('.on')].map(b => b.textContent).join(', '),
-    p_message: $('fmsg').value.trim()
+    const contestId = Number(document.getElementById('contestSelect').value);
+    const [{ data: subs }, { data: myLikes }] = await Promise.all([
+      db.from('submissions').select('*').eq('contest_id', contestId),
+      db.from('likes').select('submission_id, emoji').eq('tg_user_id', userId)
+    ]);
+
+    currentSubmissions = subs || [];
+    myLikesMap = {};
+    (myLikes || []).forEach(l => {
+      myLikesMap[l.submission_id] = l.emoji || 'heart';
+    });
+
+    renderSlides(savedIdx);
+  }
+
+  async function deleteSubmission(subId, fileUrl) {
+    const ok = confirm('Удалить эту работу из конкурса?');
+    if (!ok) return;
+
+    const { error } = await db.rpc('admin_delete_submission', {
+      p_teacher_id: userId,
+      p_sub_id: subId
+    });
+    if (error) return notify('Ошибка удаления: ' + error.message);
+
+    if (fileUrl && fileUrl.includes('/models/')) {
+      const storageFile = fileUrl.split('/models/').pop();
+      if (storageFile) {
+        await db.storage.from('models').remove([storageFile]);
+      }
+    }
+
+    if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('warning');
+    loadSubmissions();
+  }
+
+  function fitCameraToObject(camera, object, controls) {
+    const box = new THREE.Box3().setFromObject(object);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    const scale = 42 / maxDim;
+    object.scale.multiplyScalar(scale);
+    box.setFromObject(object);
+    box.getCenter(center);
+    object.position.sub(center);
+    camera.position.set(0, 22, 68);
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+
+  async function fetchAndCacheModel(url, onProgress) {
+    if (modelBlobCache.has(url)) {
+      return modelBlobCache.get(url);
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 18000);
+
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      const total = Number(res.headers.get('content-length')) || 0;
+      const reader = res.body.getReader();
+      let received = 0;
+      const chunks = [];
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.length;
+        if (onProgress && total > 0) {
+          onProgress(Math.min(99, Math.round((received / total) * 100)));
+        }
+      }
+
+      const blob = new Blob(chunks);
+      const blobUrl = URL.createObjectURL(blob);
+      modelBlobCache.set(url, blobUrl);
+      return blobUrl;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function init3DViewer(containerId, url, ext) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    container.innerHTML = '<div class="loader-pill" id="loader-pill">Загрузка 3D...</div>';
+
+    const state = { cancelled: false, renderer: null, camera: null, container };
+    activeViewer = state;
+
+    const w = container.clientWidth || (window.innerWidth - 72);
+    const h = container.clientHeight || (window.innerHeight - 116);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 1000);
+    state.camera = camera;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setSize(w, h);
+    container.appendChild(renderer.domElement);
+    state.renderer = renderer;
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = false;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    keyLight.position.set(45, 65, 55);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+    rimLight.position.set(-45, -25, -45);
+    scene.add(rimLight);
+
+    const clayMaterial = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      roughness: 0.42,
+      metalness: 0.08
+    });
+
+    const updateStatus = (text) => {
+      const pill = container.querySelector('#loader-pill');
+      if (pill) pill.innerText = text;
+    };
+
+    const removeLoader = () => {
+      const pill = container.querySelector('#loader-pill');
+      if (pill) pill.remove();
+    };
+
+    let localUrl = url;
+    try {
+      localUrl = await fetchAndCacheModel(url, (pct) => {
+        if (!state.cancelled) updateStatus(`Загрузка 3D: ${pct}%`);
+      });
+    } catch (err) {
+      if (!state.cancelled) {
+        updateStatus(err.name === 'AbortError' ? 'Долгий ответ сервера (проверьте VPN)' : 'Ошибка сети при загрузке 3D');
+      }
+      return;
+    }
+
+    if (state.cancelled) return;
+    updateStatus('Сборка модели...');
+
+    const onError = (err) => {
+      if (state.cancelled) return;
+      updateStatus('Ошибка формата 3D-файла');
+      console.error(err);
+    };
+
+    if (ext === 'stl') {
+      new THREE.STLLoader().load(localUrl, geo => {
+        if (state.cancelled) return;
+        removeLoader();
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, clayMaterial);
+        scene.add(mesh);
+        fitCameraToObject(camera, mesh, controls);
+      }, undefined, onError);
+    } else if (ext === 'obj') {
+      new THREE.OBJLoader().load(localUrl, obj => {
+        if (state.cancelled) return;
+        removeLoader();
+        obj.traverse(child => {
+          if (child.isMesh && !child.material) child.material = clayMaterial;
+        });
+        scene.add(obj);
+        fitCameraToObject(camera, obj, controls);
+      }, undefined, onError);
+    } else if (ext === 'glb') {
+      new THREE.GLTFLoader().load(localUrl, gltf => {
+        if (state.cancelled) return;
+        removeLoader();
+        scene.add(gltf.scene);
+        fitCameraToObject(camera, gltf.scene, controls);
+      }, undefined, onError);
+    }
+
+    function animate() {
+      if (state.cancelled) return;
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  }
+
+  window.addEventListener('resize', () => {
+    if (!activeViewer || activeViewer.cancelled || !activeViewer.container || !activeViewer.renderer || !activeViewer.camera) return;
+    const w = activeViewer.container.clientWidth;
+    const h = activeViewer.container.clientHeight;
+    if (w > 0 && h > 0) {
+      activeViewer.camera.aspect = w / h;
+      activeViewer.camera.updateProjectionMatrix();
+      activeViewer.renderer.setSize(w, h);
+    }
   });
-  $('fbtn').disabled = false;
-  if (error) return notify('Не удалось отправить: ' + error.message);
-  rating = 0; $('fmsg').value = '';
-  document.querySelectorAll('#stars .on,#chips .on').forEach(b => b.classList.remove('on'));
-  success(); notify('Спасибо, отзыв отправлен!');
-}
 
-/* ---------- Учитель ---------- */
-async function loadFeedback() {
-  const { data, error } = await db.from(FEEDBACK_TABLE).select('*').order('id', { ascending: false });
-  if (error) return $('fstats').textContent = 'Не удалось прочитать отзывы: ' + error.message;
-  if (!data.length) return $('fstats').textContent = 'Отзывов пока нет';
-  const avg = data.reduce((s, f) => s + Number(f.rating), 0) / data.length;
-  $('fstats').innerHTML = `<h1>${avg.toFixed(1)} ★</h1><small>Всего отзывов: ${data.length}</small>` + data.map(f => `
-    <div class="item"><div><b>${'★'.repeat(f.rating)}</b> ${esc(f.author_name || f.author)}<br><small>${esc(f.category)}</small><br>${esc(f.message)}</div></div>`).join('');
-}
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
 
-async function loadPending() {
-  const { data } = await db.from('users').select('*').eq('is_approved', false).order('created_at');
-  $('abadge').textContent = data?.length || '';
-  $('pending').innerHTML = data?.length ? data.map(u => `
-    <div class="item"><div><b>${esc(u.full_name)}</b><br><small>${u.username ? '@' + esc(u.username) + ' · ' : ''}ID ${u.tg_user_id}</small></div>
-    <button onclick="approve(${u.tg_user_id},true)">Принять</button><button class="danger" aria-label="Отклонить" onclick="approve(${u.tg_user_id},false)">✕</button></div>`).join('') : '<small>Новых заявок нет</small>';
-}
-
-async function approve(id, ok) {
-  const { error } = await db.rpc('admin_approve_user', { p_teacher_id: uid, p_student_id: id, p_approve: ok });
-  if (error) return notify('Ошибка: ' + error.message);
-  success(); loadPending();
-}
-
-async function createContest() {
-  const title = $('ctitle').value.trim();
-  if (!title) return notify('Введите название конкурса');
-  $('cbtn').disabled = true;
-  const { error } = await db.rpc('admin_create_contest', { p_teacher_id: uid, p_title: title });
-  $('cbtn').disabled = false;
-  if (error) return notify('Ошибка создания: ' + error.message);
-  $('ctitle').value = ''; success(); go('feed'); loadContests(); notify('Конкурс «' + title + '» запущен!');
-}
-
-async function remove(s) {
-  if (!await ask('Удалить эту работу из конкурса?')) return;
-  const { error } = await db.rpc('admin_delete_submission', { p_teacher_id: uid, p_sub_id: s.id });
-  if (error) return notify('Ошибка удаления: ' + error.message);
-  const file = s.file_url.split('/models/')[1];
-  if (file) await db.storage.from('models').remove([file]);
-  tg?.HapticFeedback?.notificationOccurred('warning');
-  loadSubs();
-}
-
-init();
+  init();
 </script>
 </body>
 </html>
