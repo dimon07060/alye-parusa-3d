@@ -616,9 +616,26 @@
     document.querySelectorAll('[class*="netlify"], [id*="netlify"], a[href*="netlify.com"]').forEach(el => el.remove());
   }).observe(document.documentElement, { childList: true, subtree: true });
 
-  const tg = window.Telegram?.WebApp;
-  const tgUser = tg?.initDataUnsafe?.user;
-  const hasRealSession = Boolean(tg && tg.initData && tgUser && tgUser.id);
+  let tg = window.Telegram?.WebApp;
+  let tgUser = tg?.initDataUnsafe?.user;
+
+  function waitForTelegramUser() {
+    return new Promise(resolve => {
+        let attempts = 0;
+      const timer = setInterval(() => {
+        tg = window.Telegram?.WebApp;
+        tgUser = tg?.initDataUnsafe?.user;
+        attempts++;
+        if (tgUser && tgUser.id) {
+          clearInterval(timer);
+          resolve(true);
+        } else if (attempts >= 10) {
+          clearInterval(timer);
+          resolve(false);
+        }
+      }, 100);
+    });
+  }
 
   function notify(msg) {
     if (tg && tg.showAlert) {
@@ -649,10 +666,11 @@
   const modelBlobCache = new Map();
 
   async function init() {
-    if (!hasRealSession) {
-      showOnly('screen-outside');
-      return;
-    }
+      const hasRealSession = await waitForTelegramUser();
+  if (!hasRealSession) {
+    showOnly('screen-outside');
+    return;
+  }
 
     tg.ready();
     tg.expand();
