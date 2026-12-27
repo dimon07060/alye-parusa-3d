@@ -2,10 +2,10 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Алые Паруса · 3D-мастерская</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://unpkg.com/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
   <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
@@ -14,139 +14,226 @@
   <style>
     :root {
       --bg: var(--tg-theme-bg-color, #ffffff);
-      --sec-bg: var(--tg-theme-secondary-bg-color, #f4f4f5);
-      --text: var(--tg-theme-text-color, #111111);
-      --hint: var(--tg-theme-hint-color, #71717a);
-      --btn: var(--tg-theme-button-color, #2563eb);
+      --sec-bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
+      --text: var(--tg-theme-text-color, #000000);
+      --hint: var(--tg-theme-hint-color, #8e8e93);
+      --btn: var(--tg-theme-button-color, #007aff);
       --btn-text: var(--tg-theme-button-text-color, #ffffff);
-      --border: rgba(128, 128, 128, 0.16);
-      --danger: #dc2626;
-      --success: #16a34a;
-      --tab-h: 64px;
-      --rail-w: 72px;
+      --sep: rgba(128, 128, 128, 0.18);
+      --red: #ff3b30;
+      --green: #34c759;
+      --gold: #ff9500;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
     }
 
     input, textarea, select {
-      -webkit-user-select: text;
-      user-select: text;
+      user-select: text !important;
+      -webkit-user-select: text !important;
       font-family: inherit;
       font-size: 16px;
     }
 
-    .full-center {
-      min-height: 100vh;
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Экраны блокировки и загрузки */
+    .center-screen {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      min-height: 100vh;
       padding: 24px;
       text-align: center;
+      background: var(--bg);
     }
 
-    .lock-icon {
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
+    .status-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
       background: var(--sec-bg);
       display: flex;
       align-items: center;
       justify-content: center;
+      font-size: 30px;
       margin-bottom: 16px;
+    }
+
+    .status-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 8px;
+      letter-spacing: -0.3px;
+    }
+
+    .status-desc {
+      font-size: 15px;
+      color: var(--hint);
+      line-height: 1.45;
+      max-width: 300px;
+      margin: 0 0 18px;
+    }
+
+    .id-chip {
+      background: var(--sec-bg);
+      color: var(--hint);
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    /* Основной каркас */
+    #app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100%;
+    }
+
+    /* Шапка в стиле iOS */
+    .ios-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      padding: calc(10px + var(--safe-top)) 16px 10px;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 0.5px solid var(--sep);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-title-wrap {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .header-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-sub {
+      font-size: 12px;
       color: var(--hint);
     }
 
-    .title-lg { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
-    .subtitle { font-size: 14px; color: var(--hint); line-height: 1.45; margin: 0 0 16px; max-width: 300px; }
-
-    /* ================= ЛЕНТА SHORTS ================= */
-    #tab-feed {
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      bottom: var(--tab-h);
-      background: var(--bg);
-      z-index: 10;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .feed-topbar {
-      flex-shrink: 0;
+    .help-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: var(--sec-bg);
+      color: var(--btn);
+      font-size: 16px;
+      font-weight: 700;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 10px 14px;
-      background: var(--bg);
-      border-bottom: 1px solid var(--border);
-      z-index: 30;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
-    .feed-topbar select {
-      background: var(--sec-bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 14px;
-      font-weight: 600;
-      outline: none;
-    }
-
-    #contestSelect { flex: 1.3; min-width: 0; }
-    #sortSelect { flex: 1; min-width: 0; }
-
-    .shorts-container {
-      flex: 1;
-      width: 100%;
+    /* Лента Shorts */
+    #tab-feed {
+      position: fixed;
+      top: calc(55px + var(--safe-top));
+      bottom: calc(62px + var(--safe-bottom));
+      left: 0;
+      right: 0;
       overflow-y: scroll;
       scroll-snap-type: y mandatory;
-      scroll-behavior: smooth;
-      scrollbar-width: none;
-      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+      background: var(--bg);
     }
-    .shorts-container::-webkit-scrollbar { display: none; }
+
+    #tab-feed::-webkit-scrollbar { display: none; }
+
+    .feed-filter-bar {
+      position: fixed;
+      top: calc(62px + var(--safe-top));
+      left: 12px;
+      right: 12px;
+      z-index: 30;
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .ios-pill-select {
+      flex: 1;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 0.5px solid var(--sep);
+      background: color-mix(in srgb, var(--sec-bg) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      min-width: 0;
+    }
 
     .short-slide {
-      position: relative;
       width: 100%;
       height: 100%;
       scroll-snap-align: start;
       scroll-snap-stop: always;
+      position: relative;
       display: flex;
-      background: var(--bg);
+      flex-direction: column;
       overflow: hidden;
+      background: var(--bg);
     }
 
-    .stage-area {
+    .viewport-area {
       position: relative;
       flex: 1;
-      height: 100%;
-      min-width: 0;
-      background: #161618;
+      width: 100%;
+      background: radial-gradient(circle at 50% 42%, var(--sec-bg) 0%, var(--bg) 85%);
       overflow: hidden;
+      touch-action: pan-y;
     }
 
-    .viewer-canvas {
-      position: absolute;
-      inset: 0;
+    .viewport-area.inspect-active {
+      touch-action: none;
+    }
+
+    .canvas-mount {
       width: 100%;
       height: 100%;
-      z-index: 1;
-    }
-
-    .viewer-canvas canvas {
-      display: block;
-      touch-action: none;
     }
 
     .loader-pill {
@@ -154,309 +241,386 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      z-index: 10;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px);
+      border: 0.5px solid var(--sep);
+      padding: 8px 16px;
+      border-radius: 99px;
       font-size: 13px;
       font-weight: 600;
-      color: rgba(255,255,255,0.9);
-      background: rgba(0,0,0,0.68);
-      padding: 8px 14px;
-      border-radius: 99px;
-      pointer-events: none;
-      text-align: center;
-      max-width: 85%;
-    }
-
-    .slide-counter {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      z-index: 15;
-      font-size: 12px;
-      font-weight: 700;
-      color: rgba(255,255,255,0.9);
-      background: rgba(0,0,0,0.48);
-      padding: 4px 10px;
-      border-radius: 99px;
+      color: var(--text);
+      z-index: 10;
       pointer-events: none;
     }
 
-    .gesture-hint {
+    /* Панель 3D-осмотра */
+    .inspect-toggle-btn {
       position: absolute;
-      top: 12px;
+      top: 48px;
       right: 12px;
-      z-index: 15;
-      font-size: 11px;
+      z-index: 20;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 0.5px solid var(--sep);
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(14px);
+      color: var(--text);
+      font-size: 13px;
       font-weight: 600;
-      color: rgba(255,255,255,0.68);
-      background: rgba(0,0,0,0.4);
-      padding: 4px 9px;
-      border-radius: 99px;
-      pointer-events: none;
-    }
-
-    .slide-info {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      padding: 28px 14px 14px;
-      background: linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.45) 65%, transparent 100%);
-      z-index: 15;
-      color: #ffffff;
-      pointer-events: none;
-    }
-
-    .badge-row {
       display: flex;
       align-items: center;
       gap: 6px;
-      margin-bottom: 5px;
+      cursor: pointer;
+    }
+
+    .inspect-toggle-btn.active {
+      background: var(--btn);
+      color: var(--btn-text);
+      border-color: transparent;
+    }
+
+    .studio-toolbar {
+      position: absolute;
+      top: 90px;
+      right: 12px;
+      z-index: 20;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(16px);
+      border: 0.5px solid var(--sep);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .studio-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: none;
+      background: var(--sec-bg);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .studio-btn.active {
+      background: var(--btn);
+      color: var(--btn-text);
+    }
+
+    .color-dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .color-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--sep);
+      cursor: pointer;
+    }
+
+    /* Нижний блок информации в карточке */
+    .slide-footer {
+      padding: 12px 16px 14px;
+      background: var(--bg);
+      border-top: 0.5px solid var(--sep);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 15;
+    }
+
+    .meta-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .model-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .model-title {
+      font-size: 17px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .badge {
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 8px;
+      padding: 3px 7px;
       border-radius: 6px;
-      background: rgba(255,255,255,0.18);
-      color: #fff;
+      flex-shrink: 0;
     }
-    .badge-gold { background: #f59e0b; color: #111; }
 
-    .slide-author { font-size: 13px; font-weight: 600; opacity: 0.9; margin-bottom: 2px; }
-    .slide-title { font-size: 17px; font-weight: 700; margin: 0 0 3px; }
-    .slide-desc {
+    .badge-top { background: rgba(255, 149, 0, 0.16); color: var(--gold); }
+    .badge-ext { background: var(--sec-bg); color: var(--hint); }
+
+    .slide-counter {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--hint);
+      flex-shrink: 0;
+    }
+
+    .author-line {
       font-size: 13px;
-      opacity: 0.85;
+      color: var(--hint);
+      margin-top: -6px;
+    }
+
+    .model-desc {
+      font-size: 14px;
       line-height: 1.35;
-      margin: 0;
+      color: var(--text);
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
-    }
-
-    .shorts-rail {
-      width: var(--rail-w);
-      flex-shrink: 0;
-      height: 100%;
-      background: var(--bg);
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 6px 12px;
-      z-index: 20;
-      touch-action: pan-y;
-    }
-
-    .rail-top-nav {
-      display: flex;
-      gap: 4px;
-      width: 100%;
-      justify-content: center;
-    }
-
-    .rail-step {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--sec-bg);
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: center;
       cursor: pointer;
-      padding: 0;
     }
-    .rail-step:active { transform: scale(0.9); }
-    .rail-step:disabled { opacity: 0.25; pointer-events: none; }
 
-    .rail-actions {
+    .model-desc.expanded {
+      -webkit-line-clamp: unset;
+    }
+
+    .reactions-row {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      gap: 9px;
-      width: 100%;
+      gap: 8px;
     }
 
-    .rail-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      width: 100%;
-    }
-
-    .rail-circle {
-      width: 44px;
+    .react-btn {
+      flex: 1;
       height: 44px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
+      border-radius: 12px;
+      border: 0.5px solid var(--sep);
       background: var(--sec-bg);
       color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 19px;
+      gap: 5px;
       cursor: pointer;
-      text-decoration: none;
-      transition: transform 0.12s ease, background 0.15s ease;
+      transition: transform 0.12s ease;
     }
-    .rail-circle:active { transform: scale(0.9); }
-    .rail-circle.active {
-      background: var(--btn);
-      color: var(--btn-text);
+
+    .react-btn:active { transform: scale(0.94); }
+
+    .react-btn.voted {
+      background: color-mix(in srgb, var(--btn) 15%, var(--sec-bg));
       border-color: var(--btn);
-    }
-    .rail-circle.danger {
-      color: var(--danger);
-      background: rgba(220, 38, 38, 0.08);
-      border-color: rgba(220, 38, 38, 0.2);
-    }
-
-    .rail-label {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--hint);
-      text-align: center;
-      line-height: 1.1;
-    }
-    .rail-circle.active + .rail-label { color: var(--btn); }
-
-    .rail-divider {
-      width: 28px;
-      height: 1px;
-      background: var(--border);
-      margin: 1px 0;
-    }
-
-    /* ================= ОБЫЧНЫЕ ВКЛАДКИ ================= */
-    .page-tab {
-      padding: 18px 16px calc(var(--tab-h) + 32px);
-      max-width: 560px;
-      margin: 0 auto;
-    }
-
-    .page-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
-    }
-
-    .page-title { font-size: 22px; font-weight: 700; margin: 0; }
-    .page-sub { font-size: 13px; color: var(--hint); margin: 2px 0 0; }
-
-    .role-pill {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 99px;
-      background: var(--sec-bg);
       color: var(--btn);
     }
 
-    .section-label {
-      font-size: 12px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      color: var(--hint);
-      margin: 0 0 8px;
-    }
-
-    .card {
-      background: var(--sec-bg);
-      border-radius: 16px;
-      padding: 14px;
-      margin-bottom: 20px;
-    }
-
-    .field {
-      width: 100%;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
-      outline: none;
-    }
-    .field:focus { border-color: var(--btn); }
-
-    textarea.field {
-      min-height: 84px;
-      resize: vertical;
-    }
-
-    .file-drop {
+    .admin-card-actions {
       display: flex;
-      flex-direction: column;
+      gap: 8px;
+    }
+
+    .action-btn-sm {
+      flex: 1;
+      height: 38px;
+      border-radius: 10px;
+      border: none;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
       align-items: center;
       justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .btn-download { background: var(--sec-bg); color: var(--btn); }
+    .btn-delete { background: rgba(255, 59, 48, 0.12); color: var(--red); }
+
+    /* Обычные прокручиваемые вкладки (Загрузить, Отзыв, Управление) */
+    .scroll-tab {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: calc(68px + var(--safe-top)) 16px calc(110px + var(--safe-bottom));
       background: var(--bg);
-      border: 1.5px dashed var(--border);
-      border-radius: 12px;
-      padding: 18px 12px;
-      margin-bottom: 12px;
-      cursor: pointer;
-      text-align: center;
     }
 
-    .primary-btn {
-      width: 100%;
-      background: var(--btn);
-      color: var(--btn-text);
-      border: none;
-      border-radius: 12px;
-      padding: 13px 16px;
-      font-size: 15px;
+    .ios-section-title {
+      font-size: 13px;
       font-weight: 600;
-      cursor: pointer;
+      text-transform: uppercase;
+      color: var(--hint);
+      margin: 18px 0 8px 12px;
+      letter-spacing: 0.2px;
     }
-    .primary-btn:disabled { opacity: 0.55; }
 
-    .user-item {
+    .ios-group {
+      background: var(--sec-bg);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .ios-field {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-bottom: 0.5px solid var(--sep);
+      background: transparent;
+      color: var(--text);
+      outline: none;
+    }
+
+    .ios-field:last-child { border-bottom: none; }
+
+    .file-drop-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      cursor: pointer;
     }
-    .user-item:last-child { border-bottom: none; padding-bottom: 0; }
-    .user-item:first-child { padding-top: 0; }
 
-    .user-name { font-size: 15px; font-weight: 600; }
-    .user-meta { font-size: 12px; color: var(--hint); margin-top: 2px; }
+    .file-drop-label {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--btn);
+    }
 
-    .btn-sm {
+    .file-drop-hint {
+      font-size: 12px;
+      color: var(--hint);
+      margin-top: 2px;
+    }
+
+    .ios-primary-btn {
+      width: 100%;
+      height: 50px;
+      border-radius: 14px;
       border: none;
-      border-radius: 9px;
-      padding: 8px 12px;
+      background: var(--btn);
+      color: var(--btn-text);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .ios-primary-btn:disabled { opacity: 0.55; }
+
+    /* Звёзды и чипсы отзывов */
+    .stars-row {
+      display: flex;
+      justify-content: space-around;
+      padding: 14px 10px;
+      border-bottom: 0.5px solid var(--sep);
+    }
+
+    .star-btn {
+      background: none;
+      border: none;
+      font-size: 32px;
+      color: var(--sep);
+      cursor: pointer;
+      padding: 4px;
+      transition: transform 0.1s;
+    }
+
+    .star-btn.active { color: var(--gold); }
+    .star-btn:active { transform: scale(1.15); }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 0.5px solid var(--sep);
+    }
+
+    .chip-btn {
+      padding: 7px 12px;
+      border-radius: 99px;
+      border: 0.5px solid var(--sep);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .chip-btn.active {
+      background: var(--btn);
+      color: var(--btn-text);
+      border-color: transparent;
+    }
+
+    /* Элементы списков в админке */
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 0.5px solid var(--sep);
+      gap: 10px;
+    }
+
+    .list-row:last-child { border-bottom: none; }
+
+    .mini-pill-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: none;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
     }
-    .btn-approve { background: var(--success); color: #fff; }
-    .btn-reject { background: rgba(220, 38, 38, 0.12); color: var(--danger); }
 
-    /* ================= НИЖНИЙ TAB BAR ================= */
-    .tab-bar {
+    .btn-approve { background: rgba(52, 199, 89, 0.16); color: var(--green); }
+    .btn-reject { background: rgba(255, 59, 48, 0.14); color: var(--red); }
+
+    /* Нижний Tab Bar в стиле iOS */
+    .ios-tabbar {
       position: fixed;
-      bottom: 0; left: 0; right: 0;
-      height: var(--tab-h);
-      background: var(--bg);
-      border-top: 1px solid var(--border);
-      display: flex;
+      bottom: 0;
+      left: 0;
+      right: 0;
       z-index: 50;
+      height: calc(62px + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: color-mix(in srgb, var(--bg) 85%, transparent);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-top: 0.5px solid var(--sep);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
     }
 
-    .tab-btn {
+    .tab-item {
       flex: 1;
+      height: 100%;
       background: none;
       border: none;
       color: var(--hint);
@@ -464,143 +628,238 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 3px;
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
       position: relative;
     }
-    .tab-btn.active { color: var(--btn); }
+
+    .tab-item.active { color: var(--btn); }
 
     .tab-badge {
       position: absolute;
-      top: 7px;
-      margin-left: 22px;
-      background: var(--danger);
+      top: 6px;
+      right: calc(50% - 18px);
+      background: var(--red);
       color: #fff;
       font-size: 10px;
       font-weight: 700;
-      padding: 1px 5px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
       border-radius: 99px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .hidden { display: none !important; }
+    /* Нижняя шторка iOS (Онбординг) */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: flex-end;
+    }
 
-    [class*="netlify"], [id*="netlify"], a[href*="netlify.com"] {
-      display: none !important;
-      visibility: hidden !important;
-      opacity: 0 !important;
-      pointer-events: none !important;
+    .ios-sheet {
+      width: 100%;
+      background: var(--bg);
+      border-radius: 22px 22px 0 0;
+      padding: 10px 20px calc(24px + var(--safe-bottom));
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.15);
+    }
+
+    .sheet-grabber {
+      width: 36px;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--sep);
+      margin: 0 auto 16px;
+    }
+
+    .guide-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .guide-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--sec-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
     }
   </style>
 </head>
 <body>
 
-  <div id="screen-loading" class="full-center">
-    <div class="subtitle">Подключение к мастерской...</div>
+  <!-- Загрузка -->
+  <div id="screen-loading" class="center-screen">
+    <div class="status-icon">⛵</div>
+    <h1 class="status-title">Алые Паруса · 3D-мастерская</h1>
+    <p class="status-desc">Подключение к мастерской...</p>
   </div>
 
-  <div id="screen-outside" class="full-center hidden">
-    <div class="lock-icon">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-    </div>
-    <h1 class="title-lg">Вход только через Telegram</h1>
-    <p class="subtitle">Эта площадка закрыта для прямого доступа из браузера. Откройте официального бота в Telegram.</p>
+  <!-- Вход только через Telegram -->
+  <div id="screen-outside" class="center-screen hidden">
+    <div class="status-icon">🔒</div>
+    <h1 class="status-title">Вход только через Telegram</h1>
+    <p class="status-desc">Эта площадка закрыта для прямого доступа из браузера. Откройте официального бота в Telegram.</p>
   </div>
 
-  <div id="screen-pending" class="full-center hidden">
-    <div class="lock-icon">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-    </div>
-    <h1 class="title-lg">Ожидание подтверждения</h1>
-    <p class="subtitle">Заявка отправлена учителю. Как только он подтвердит ваш профиль, закройте и снова откройте приложение.</p>
-    <div class="role-pill" id="pending-id-pill">ID: —</div>
+  <!-- Ожидание подтверждения -->
+  <div id="screen-pending" class="center-screen hidden">
+    <div class="status-icon">⏳</div>
+    <h1 class="status-title">Ожидание подтверждения</h1>
+    <p class="status-desc">Ваша заявка отправлена учителю. Как только он подтвердит профиль, закройте и снова откройте приложение.</p>
+    <div class="id-chip" id="pending-id-pill">ID: —</div>
   </div>
 
+  <!-- Основное приложение -->
   <div id="app-shell" class="hidden">
+    <header class="ios-header">
+      <div class="header-title-wrap">
+        <div class="header-title">Алые Паруса · 3D</div>
+        <div class="header-sub" id="role-badge">Участник мастерской</div>
+      </div>
+      <button class="help-btn" onclick="openGuide()" title="Как всё устроено">?</button>
+    </header>
 
-    <!-- ВКЛАДКА 1: ЛЕНТА SHORTS -->
-    <section id="tab-feed">
-      <div class="feed-topbar">
-        <select id="contestSelect" onchange="loadSubmissions()"></select>
-        <select id="sortSelect" onchange="renderSlides()">
+    <!-- Вкладка 1: Лента -->
+    <div id="tab-feed">
+      <div class="feed-filter-bar">
+        <select id="contest-select" class="ios-pill-select" onchange="loadSubmissions()"></select>
+        <select id="sort-select" class="ios-pill-select" onchange="renderFeed()">
           <option value="popular">Популярные</option>
           <option value="unpopular">Непопулярные</option>
           <option value="newest">Сначала новые</option>
           <option value="oldest">Сначала старые</option>
         </select>
       </div>
+      <div id="slides-container" style="height: 100%;"></div>
+    </div>
 
-      <div id="shortsContainer" class="shorts-container"></div>
-    </section>
-
-    <!-- ВКЛАДКА 2: ЗАГРУЗКА МОДЕЛИ -->
-    <section id="tab-upload" class="page-tab hidden">
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">Новая модель</h1>
-          <p class="page-sub" id="upload-contest-label">Конкурс не выбран</p>
-        </div>
-        <span class="role-pill" id="role-badge">Ученик</span>
-      </div>
-
-      <div class="card">
-        <input type="text" id="modelName" class="field" placeholder="Название 3D-модели" maxlength="60" />
-        <textarea id="modelDesc" class="field" placeholder="Краткое описание: что это за модель, в какой программе сделана..." maxlength="240"></textarea>
-
-        <label class="file-drop" for="modelFile">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--btn)" stroke-width="2" style="margin-bottom:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <span id="fileLabelText" style="font-size:14px; font-weight:600;">Выбрать 3D-файл</span>
-          <span style="font-size:12px; color:var(--hint); margin-top:2px;">Форматы .STL, .OBJ, .GLB (до 20 МБ)</span>
+    <!-- Вкладка 2: Загрузить -->
+    <div id="tab-upload" class="scroll-tab hidden">
+      <div class="ios-section-title">Новая 3D-модель</div>
+      <div class="ios-group">
+        <input type="text" id="model-name" class="ios-field" placeholder="Название модели" maxlength="60" />
+        <textarea id="model-desc" class="ios-field" rows="3" placeholder="Краткое описание (идея, размеры, для чего деталь)" maxlength="240"></textarea>
+        <label class="file-drop-row" for="model-file">
+          <div>
+            <div class="file-drop-label" id="file-label">Выбрать 3D-файл</div>
+            <div class="file-drop-hint" id="file-hint">Форматы .STL, .OBJ, .GLB (до 20 МБ)</div>
+          </div>
+          <span style="font-size: 20px;">📁</span>
         </label>
-        <input type="file" id="modelFile" accept=".stl,.obj,.glb" class="hidden" onchange="onFilePicked()" />
-
-        <button class="primary-btn" id="uploadBtn" onclick="uploadModel()">Опубликовать в ленту</button>
+        <input type="file" id="model-file" class="hidden" accept=".stl,.obj,.glb" onchange="onFilePicked(this)" />
       </div>
-    </section>
+      <button class="ios-primary-btn" id="upload-btn" onclick="uploadModel()">Опубликовать в ленту</button>
+    </div>
 
-    <!-- ВКЛАДКА 3: ПАНЕЛЬ УЧИТЕЛЯ -->
-    <section id="tab-admin" class="page-tab hidden">
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">Управление</h1>
-          <p class="page-sub">Алые Паруса · 3D-мастерская</p>
+    <!-- Вкладка 3: Отзыв -->
+    <div id="tab-feedback" class="scroll-tab hidden">
+      <div class="ios-section-title">Оцените приложение</div>
+      <div class="ios-group">
+        <div class="stars-row" id="stars-row">
+          <button class="star-btn active" onclick="setRating(1)">★</button>
+          <button class="star-btn active" onclick="setRating(2)">★</button>
+          <button class="star-btn active" onclick="setRating(3)">★</button>
+          <button class="star-btn active" onclick="setRating(4)">★</button>
+          <button class="star-btn active" onclick="setRating(5)">★</button>
         </div>
-        <span class="role-pill">Админ</span>
+        <div class="chips-wrap" id="feedback-chips">
+          <button class="chip-btn active" onclick="selectChip(this, 'Удобно пользоваться')">Удобно пользоваться</button>
+          <button class="chip-btn" onclick="selectChip(this, 'Есть идея')">Есть идея</button>
+          <button class="chip-btn" onclick="selectChip(this, 'Что не так / Ошибка')">Что не так / Ошибка</button>
+          <button class="chip-btn" onclick="selectChip(this, 'Трудно листать 3D')">Трудно листать 3D</button>
+        </div>
+        <textarea id="feedback-msg" class="ios-field" rows="4" placeholder="Напишите, что понравилось или что стоит добавить в мастерскую..." maxlength="400"></textarea>
+      </div>
+      <button class="ios-primary-btn" id="feedback-btn" onclick="sendFeedback()">Отправить отзыв</button>
+    </div>
+
+    <!-- Вкладка 4: Управление (Учитель) -->
+    <div id="tab-admin" class="scroll-tab hidden">
+      <div class="ios-section-title">Новый конкурс</div>
+      <div class="ios-group">
+        <input type="text" id="new-contest-title" class="ios-field" placeholder="Например: Корабли будущего" maxlength="60" />
+      </div>
+      <button class="ios-primary-btn" id="create-contest-btn" onclick="createContest()">Создать конкурс</button>
+
+      <div class="ios-section-title">Заявки учеников на вход</div>
+      <div class="ios-group" id="pending-users-list">
+        <div class="list-row"><span style="color: var(--hint); font-size: 14px;">Новых заявок нет</span></div>
       </div>
 
-      <p class="section-label">Запустить конкурс</p>
-      <div class="card">
-        <input type="text" id="contestTitle" class="field" placeholder="Название нового конкурса" maxlength="60" />
-        <button class="primary-btn" id="createContestBtn" onclick="createContest()">Создать конкурс</button>
+      <div class="ios-section-title" id="feedback-admin-title">Оценки и идеи учеников</div>
+      <div class="ios-group" id="admin-feedback-list">
+        <div class="list-row"><span style="color: var(--hint); font-size: 14px;">Пока нет отзывов</span></div>
       </div>
+    </div>
 
-      <p class="section-label">Заявки учеников на вход</p>
-      <div class="card" id="pendingUsersList">
-        <div class="user-meta">Новых заявок нет</div>
-      </div>
-    </section>
-
-    <!-- НИЖНИЙ TAB BAR -->
-    <nav class="tab-bar">
-      <button class="tab-btn active" id="nav-feed" onclick="switchTab('feed')">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+    <!-- Нижняя панель навигации iOS -->
+    <nav class="ios-tabbar">
+      <button class="tab-item active" id="nav-feed" onclick="switchTab('feed')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
         <span>Лента</span>
       </button>
-      <button class="tab-btn" id="nav-upload" onclick="switchTab('upload')">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      <button class="tab-item" id="nav-upload" onclick="switchTab('upload')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
         <span>Загрузить</span>
       </button>
-      <button class="tab-btn hidden" id="nav-admin" onclick="switchTab('admin')">
+      <button class="tab-item" id="nav-feedback" onclick="switchTab('feedback')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        <span>Отзыв</span>
+      </button>
+      <button class="tab-item hidden" id="nav-admin" onclick="switchTab('admin')">
         <span class="tab-badge hidden" id="admin-badge">0</span>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         <span>Управление</span>
       </button>
     </nav>
   </div>
 
+  <!-- Шторка онбординга iOS -->
+  <div id="guide-sheet" class="sheet-backdrop hidden" onclick="closeGuide(event)">
+    <div class="ios-sheet" onclick="event.stopPropagation()">
+      <div class="sheet-grabber"></div>
+      <h2 style="font-size: 20px; margin: 0 0 16px; text-align: center;">Как всё устроено</h2>
+      <div class="guide-step">
+        <div class="guide-icon">📤</div>
+        <div>
+          <div style="font-weight: 700; font-size: 15px;">1. Загрузи 3D-модель</div>
+          <div style="font-size: 13px; color: var(--hint); margin-top: 2px;">Добавь свою работу в формате .STL, .OBJ или .GLB во вкладке «Загрузить».</div>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-icon">👆</div>
+        <div>
+          <div style="font-weight: 700; font-size: 15px;">2. Листай, крути и голосуй</div>
+          <div style="font-size: 13px; color: var(--hint); margin-top: 2px;">Свайп вверх-вниз листает работы. Кнопка «3D-осмотр» включает вращение на 360° и смену цвета пластика.</div>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-icon">🖨️</div>
+        <div>
+          <div style="font-weight: 700; font-size: 15px;">3. Победитель печатается</div>
+          <div style="font-size: 13px; color: var(--hint); margin-top: 2px;">Модель, набравшая больше всего реакций, будет распечатана на 3D-принтере!</div>
+        </div>
+      </div>
+      <button class="ios-primary-btn" onclick="closeGuide()">Понятно</button>
+    </div>
+  </div>
 <script>
-  // === НАСТРОЙКИ (ВПИШИТЕ СВОИ КЛЮЧИ SUPABASE) ===
+  // === НАСТРОЙКИ ===
   const RAW_SUPABASE_URL = 'https://kqxbnrspserqikfrgrgn.supabase.co';
   const RAW_SUPABASE_KEY = 'sb_publishable_20KNn6TheNBUejMzRnwKjw_khWJTXaM';
   const TEACHER_IDS = [7271402712, 327142603];
@@ -621,7 +880,7 @@
 
   function waitForTelegramUser() {
     return new Promise(resolve => {
-        let attempts = 0;
+      let attempts = 0;
       const timer = setInterval(() => {
         tg = window.Telegram?.WebApp;
         tgUser = tg?.initDataUnsafe?.user;
@@ -629,7 +888,7 @@
         if (tgUser && tgUser.id) {
           clearInterval(timer);
           resolve(true);
-        } else if (attempts >= 10) {
+        } else if (attempts >= 12) {
           clearInterval(timer);
           resolve(false);
         }
@@ -642,6 +901,13 @@
       tg.showAlert(String(msg));
     } else {
       alert(String(msg));
+    }
+  }
+
+  function haptic(type = 'light') {
+    if (tg?.HapticFeedback) {
+      if (type === 'selection') tg.HapticFeedback.selectionChanged();
+      else tg.HapticFeedback.impactOccurred(type);
     }
   }
 
@@ -663,14 +929,16 @@
   let activeViewer = null;
   let currentSlideIdx = -1;
   let slideObserver = null;
+  let selectedRating = 5;
+  let selectedChip = 'Удобно пользоваться';
   const modelBlobCache = new Map();
 
   async function init() {
-      const hasRealSession = await waitForTelegramUser();
-  if (!hasRealSession) {
-    showOnly('screen-outside');
-    return;
-  }
+    const hasRealSession = await waitForTelegramUser();
+    if (!hasRealSession) {
+      showOnly('screen-outside');
+      return;
+    }
 
     tg.ready();
     tg.expand();
@@ -702,6 +970,7 @@
     if (isTeacher) {
       openApp();
       loadPendingUsers();
+      loadAdminFeedback();
       return;
     }
 
@@ -731,97 +1000,383 @@
   function openApp() {
     showOnly('app-shell');
     if (isTeacher) {
-      document.getElementById('role-badge').innerText = 'Учитель';
+      document.getElementById('role-badge').innerText = 'Учитель · Администратор';
       document.getElementById('nav-admin').classList.remove('hidden');
+    }
+    if (!localStorage.getItem('ap_3d_guide_seen')) {
+      openGuide();
     }
     loadContests();
   }
 
+  function openGuide() {
+    haptic('light');
+    document.getElementById('guide-sheet').classList.remove('hidden');
+  }
+
+  function closeGuide(e) {
+    if (e && e.target !== e.currentTarget) return;
+    haptic('light');
+    localStorage.setItem('ap_3d_guide_seen', '1');
+    document.getElementById('guide-sheet').classList.add('hidden');
+  }
+
   function switchTab(tab) {
-    if (tg?.HapticFeedback) tg.HapticFeedback.selectionChanged();
-    ['feed', 'upload', 'admin'].forEach(t => {
+    haptic('selection');
+    ['feed', 'upload', 'feedback', 'admin'].forEach(t => {
       document.getElementById(`tab-${t}`).classList.add('hidden');
       document.getElementById(`nav-${t}`)?.classList.remove('active');
     });
     document.getElementById(`tab-${tab}`).classList.remove('hidden');
     document.getElementById(`nav-${tab}`)?.classList.add('active');
 
-    if (tab === 'admin') loadPendingUsers();
+    if (tab === 'admin') {
+      loadPendingUsers();
+      loadAdminFeedback();
+    }
     if (tab === 'feed') {
-      setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
     }
   }
 
-  async function loadPendingUsers() {
-    const { data } = await db.from('users').select('*').eq('is_approved', false).order('created_at', { ascending: true });
-    const list = document.getElementById('pendingUsersList');
-    const badge = document.getElementById('admin-badge');
-
-    if (!data || data.length === 0) {
-      badge.classList.add('hidden');
-      list.innerHTML = '<div class="user-meta">Новых заявок нет</div>';
-      return;
-    }
-
-    badge.innerText = data.length;
-    badge.classList.remove('hidden');
-
-    list.innerHTML = data.map(u => `
-      <div class="user-item">
-        <div>
-          <div class="user-name">${escapeHtml(u.full_name)}</div>
-          <div class="user-meta">${u.username ? '@' + escapeHtml(u.username) + ' · ' : ''}ID ${u.tg_user_id}</div>
-        </div>
-        <div style="display:flex; gap:6px;">
-          <button class="btn-sm btn-approve" onclick="approveUser(${u.tg_user_id}, true)">Принять</button>
-          <button class="btn-sm btn-reject" onclick="approveUser(${u.tg_user_id}, false)">✕</button>
-        </div>
-      </div>
-    `).join('');
-  }
-
-  async function approveUser(studentId, approve) {
-    const { error } = await db.rpc('admin_approve_user', {
-      p_teacher_id: userId,
-      p_student_id: studentId,
-      p_approve: approve
+  // Автоскролл при открытии клавиатуры
+  document.querySelectorAll('input, textarea').forEach(el => {
+    el.addEventListener('focus', () => {
+      setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 280);
     });
-    if (error) return notify('Ошибка: ' + error.message);
-    if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-    loadPendingUsers();
-  }
+  });
 
+  // === КОНКУРСЫ И МОДЕЛИ ===
   async function loadContests() {
-    const { data, error } = await db.from('contests').select('*').eq('is_active', true).order('id', { ascending: false });
-    if (error) return notify('Ошибка загрузки конкурсов: ' + error.message);
+    const { data } = await db
+      .from('contests')
+      .select('*')
+      .eq('is_active', true)
+      .order('id', { ascending: false });
 
-    const select = document.getElementById('contestSelect');
-    const label = document.getElementById('upload-contest-label');
-
+    const select = document.getElementById('contest-select');
     if (!data || data.length === 0) {
       select.innerHTML = '<option value="">Нет активных конкурсов</option>';
-      label.innerText = 'Сначала учитель должен создать конкурс';
-      document.getElementById('shortsContainer').innerHTML = '<div class="full-center" style="color:var(--hint);">Пока нет активных конкурсов</div>';
+      document.getElementById('slides-container').innerHTML =
+        '<div class="center-screen" style="min-height:100%;"><div class="status-icon">📭</div><div class="status-title">Конкурсов пока нет</div><div class="status-desc">Учитель скоро создаст первый конкурс.</div></div>';
       return;
     }
 
     select.innerHTML = data.map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');
-    updateUploadContestLabel();
     loadSubmissions();
   }
 
-  function updateUploadContestLabel() {
-    const select = document.getElementById('contestSelect');
-    const text = select.options[select.selectedIndex]?.text || '';
-    document.getElementById('upload-contest-label').innerText = text ? `Конкурс: ${text}` : 'Конкурс не выбран';
+  async function loadSubmissions() {
+    const contestId = document.getElementById('contest-select').value;
+    if (!contestId) return;
+
+    const [{ data: subs }, { data: likes }] = await Promise.all([
+      db.from('submissions').select('*').eq('contest_id', contestId),
+      db.from('likes').select('submission_id, emoji').eq('tg_user_id', userId)
+    ]);
+
+    currentSubmissions = subs || [];
+    myLikesMap = {};
+    (likes || []).forEach(l => { myLikesMap[l.submission_id] = l.emoji; });
+
+    renderFeed();
   }
 
-  async function createContest() {
-    const input = document.getElementById('contestTitle');
-    const title = input.value.trim();
-    if (!title) return notify('Введите название конкурса');
+  function renderFeed() {
+    destroyActiveViewer();
+    if (slideObserver) {
+      slideObserver.disconnect();
+      slideObserver = null;
+    }
 
-    const btn = document.getElementById('createContestBtn');
+    const container = document.getElementById('slides-container');
+    if (currentSubmissions.length === 0) {
+      container.innerHTML =
+        '<div class="center-screen" style="min-height:100%;"><div class="status-icon">🧊</div><div class="status-title">Работ пока нет</div><div class="status-desc">Загрузите первую 3D-модель во вкладке «Загрузить»!</div></div>';
+      return;
+    }
+
+    const sortType = document.getElementById('sort-select').value;
+    const maxLikes = Math.max(...currentSubmissions.map(s => s.likes_count || 0));
+
+    const sorted = [...currentSubmissions].sort((a, b) => {
+      if (sortType === 'popular') return (b.likes_count || 0) - (a.likes_count || 0) || b.id - a.id;
+      if (sortType === 'unpopular') return (a.likes_count || 0) - (b.likes_count || 0) || a.id - b.id;
+      if (sortType === 'newest') return b.id - a.id;
+      if (sortType === 'oldest') return a.id - b.id;
+      return 0;
+    });
+
+    activeSlidesData = sorted;
+    currentSlideIdx = -1;
+
+    let html = sorted.map((item, idx) => {
+      const isLeader = maxLikes > 0 && (item.likes_count || 0) === maxLikes;
+      const reactionsObj = item.reactions || {};
+      const myEmoji = myLikesMap[item.id];
+
+      const reactionsHtml = REACTIONS.map(r => {
+        const cnt = reactionsObj[r.key] || (r.key === 'heart' && Object.keys(reactionsObj).length === 0 ? (item.likes_count || 0) : 0);
+        const voted = myEmoji === r.key ? 'voted' : '';
+        return `<button class="react-btn ${voted}" onclick="toggleReaction(${item.id}, '${r.key}')">${r.icon} <span>${cnt}</span></button>`;
+      }).join('');
+
+      const adminHtml = isTeacher ? `
+        <div class="admin-card-actions">
+          <a href="${item.file_url}" download class="action-btn-sm btn-download">⬇️ Скачать (${escapeHtml(item.file_ext.toUpperCase())})</a>
+          <button class="action-btn-sm btn-delete" onclick="deleteSubmission(${item.id}, '${escapeHtml(item.file_url)}')">🗑 Удалить</button>
+        </div>
+      ` : '';
+
+      const studioControlsHtml = `
+        <button class="inspect-toggle-btn" id="inspect-btn-${idx}" onclick="toggleInspectMode(${idx})">🧊 3D-осмотр</button>
+        <div class="studio-toolbar hidden" id="studio-bar-${idx}">
+          <button class="studio-btn active" id="autorotate-btn-${idx}" onclick="toggleAutoRotate()">🔄 Вращение</button>
+          <button class="studio-btn" onclick="resetCameraView()">🎯 Сброс</button>
+          ${item.file_ext.toLowerCase() === 'stl' ? `
+            <div class="color-dots">
+              <div class="color-dot" style="background:#e2e8f0;" onclick="setStlColor(0xe2e8f0)" title="Белый"></div>
+              <div class="color-dot" style="background:#ef4444;" onclick="setStlColor(0xef4444)" title="Алый"></div>
+              <div class="color-dot" style="background:#334155;" onclick="setStlColor(0x334155)" title="Графит"></div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      return `
+        <section class="short-slide" data-slide-idx="${idx}">
+          <div class="viewport-area" id="viewport-wrap-${idx}">
+            <div class="canvas-mount" id="canvas-mount-${idx}"></div>
+            ${studioControlsHtml}
+          </div>
+          <div class="slide-footer">
+            <div class="meta-top">
+              <div class="model-title-row">
+                <span class="model-title">${escapeHtml(item.model_name)}</span>
+                ${isLeader ? '<span class="badge badge-top">ТОП-1</span>' : ''}
+                <span class="badge badge-ext">.${escapeHtml(item.file_ext.toUpperCase())}</span>
+              </div>
+              <span class="slide-counter">${idx + 1} / ${sorted.length}</span>
+            </div>
+            <div class="author-line">Автор: ${escapeHtml(item.author_name)}</div>
+            ${item.description ? `<div class="model-desc" onclick="this.classList.toggle('expanded')">${escapeHtml(item.description)}</div>` : ''}
+            <div class="reactions-row">${reactionsHtml}</div>
+            ${adminHtml}
+          </div>
+        </section>
+      `;
+    }).join('');
+
+    // Карточка завершения ленты
+    html += `
+      <section class="short-slide" data-slide-idx="${sorted.length}">
+        <div class="center-screen" style="min-height:100%;">
+          <div class="status-icon">🏁</div>
+          <div class="status-title">Все работы просмотрены</div>
+          <div class="status-desc">Вы посмотрели все ${sorted.length} моделей в этом конкурсе.</div>
+          <button class="ios-primary-btn" style="max-width:240px;" onclick="scrollToTopSlide()">Вернуться к началу</button>
+        </div>
+      </section>
+    `;
+
+    container.innerHTML = html;
+
+    slideObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+          const idx = Number(entry.target.dataset.slideIdx);
+          if (idx !== currentSlideIdx) {
+            activateSlide(idx);
+          }
+        }
+      });
+    }, { root: document.getElementById('tab-feed'), threshold: 0.6 });
+
+    container.querySelectorAll('.short-slide').forEach(el => slideObserver.observe(el));
+    activateSlide(0);
+  }
+
+  function scrollToTopSlide() {
+    haptic('light');
+    document.getElementById('tab-feed').scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function activateSlide(idx) {
+    currentSlideIdx = idx;
+    destroyActiveViewer();
+
+    if (idx < 0 || idx >= activeSlidesData.length) return;
+    const item = activeSlidesData[idx];
+    init3DViewer(`canvas-mount-${idx}`, item.file_url, item.file_ext.toLowerCase(), idx);
+
+    // Фоновая предзагрузка следующей модели
+    if (idx + 1 < activeSlidesData.length) {
+      fetchAndCacheModel(activeSlidesData[idx + 1].file_url).catch(() => {});
+    }
+  }
+
+  function toggleInspectMode(idx) {
+    haptic('medium');
+    const wrap = document.getElementById(`viewport-wrap-${idx}`);
+    const btn = document.getElementById(`inspect-btn-${idx}`);
+    const bar = document.getElementById(`studio-bar-${idx}`);
+    if (!wrap || !btn || !bar) return;
+
+    const isActive = wrap.classList.toggle('inspect-active');
+    btn.classList.toggle('active', isActive);
+    bar.classList.toggle('hidden', !isActive);
+    btn.innerText = isActive ? '✓ Готово' : '🧊 3D-осмотр';
+  }
+
+  function toggleAutoRotate() {
+    if (!activeViewer || !activeViewer.controls) return;
+    haptic('light');
+    activeViewer.controls.autoRotate = !activeViewer.controls.autoRotate;
+    const btn = document.getElementById(`autorotate-btn-${activeViewer.slideIdx}`);
+    if (btn) btn.classList.toggle('active', activeViewer.controls.autoRotate);
+  }
+
+  function resetCameraView() {
+    if (!activeViewer || !activeViewer.camera || !activeViewer.controls) return;
+    haptic('light');
+    activeViewer.camera.position.set(0, 26, 68);
+    activeViewer.controls.target.set(0, 0, 0);
+    activeViewer.controls.update();
+  }
+
+  function setStlColor(hex) {
+    if (!activeViewer || !activeViewer.clayMaterial) return;
+    haptic('selection');
+    activeViewer.clayMaterial.color.setHex(hex);
+  }
+
+  async function toggleReaction(subId, emojiKey) {
+    haptic('medium');
+    const { error } = await db.rpc('react_model', {
+      p_tg_id: userId,
+      p_sub_id: subId,
+      p_emoji: emojiKey
+    });
+    if (error) {
+      notify(error.message);
+      return;
+    }
+    const scrollPos = document.getElementById('tab-feed').scrollTop;
+    await loadSubmissions();
+    document.getElementById('tab-feed').scrollTop = scrollPos;
+  }
+
+  // === ЗАГРУЗКА МОДЕЛИ ===
+  function onFilePicked(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+    document.getElementById('file-label').innerText = file.name;
+    document.getElementById('file-hint').innerText = `Размер: ${sizeMb} МБ`;
+  }
+
+  async function uploadModel() {
+    const contestId = document.getElementById('contest-select').value;
+    const name = document.getElementById('model-name').value.trim();
+    const desc = document.getElementById('model-desc').value.trim();
+    const file = document.getElementById('model-file').files[0];
+
+    if (!contestId) return notify('Сначала учитель должен создать активный конкурс!');
+    if (!name) return notify('Введите название модели!');
+    if (!file) return notify('Выберите 3D-файл (.stl, .obj или .glb)!');
+    if (file.size > 20 * 1024 * 1024) return notify('Файл слишком большой! Максимум 20 МБ.');
+
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!['stl', 'obj', 'glb'].includes(ext)) return notify('Поддерживаются только .STL, .OBJ и .GLB');
+
+    const btn = document.getElementById('upload-btn');
+    btn.disabled = true;
+    btn.innerText = 'Загрузка файла...';
+
+    const filePath = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error: upErr } = await db.storage.from('models').upload(filePath, file);
+    if (upErr) {
+      btn.disabled = false;
+      btn.innerText = 'Опубликовать в ленту';
+      return notify('Ошибка загрузки: ' + upErr.message);
+    }
+
+    const { data: pub } = db.storage.from('models').getPublicUrl(filePath);
+
+    const { error: rpcErr } = await db.rpc('submit_model', {
+      p_contest_id: Number(contestId),
+      p_tg_id: userId,
+      p_author: username ? `${fullName} (@${username})` : fullName,
+      p_model: name,
+      p_desc: desc,
+      p_url: pub.publicUrl,
+      p_ext: ext
+    });
+
+    btn.disabled = false;
+    btn.innerText = 'Опубликовать в ленту';
+
+    if (rpcErr) return notify(rpcErr.message);
+
+    haptic('medium');
+    document.getElementById('model-name').value = '';
+    document.getElementById('model-desc').value = '';
+    document.getElementById('model-file').value = '';
+    document.getElementById('file-label').innerText = 'Выбрать 3D-файл';
+    document.getElementById('file-hint').innerText = 'Форматы .STL, .OBJ, .GLB (до 20 МБ)';
+
+    notify('Модель опубликована в ленте!');
+    switchTab('feed');
+    loadSubmissions();
+  }
+
+  // === ОТЗЫВЫ И ОЦЕНКИ ===
+  function setRating(val) {
+    haptic('selection');
+    selectedRating = val;
+    document.querySelectorAll('#stars-row .star-btn').forEach((btn, idx) => {
+      btn.classList.toggle('active', idx < val);
+    });
+  }
+
+  function selectChip(el, label) {
+    haptic('selection');
+    selectedChip = label;
+    document.querySelectorAll('#feedback-chips .chip-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  async function sendFeedback() {
+    const msg = document.getElementById('feedback-msg').value.trim();
+    const btn = document.getElementById('feedback-btn');
+    btn.disabled = true;
+    btn.innerText = 'Отправка...';
+
+    const { error } = await db.rpc('send_feedback', {
+      p_tg_id: userId,
+      p_author: username ? `${fullName} (@${username})` : fullName,
+      p_rating: selectedRating,
+      p_category: selectedChip,
+      p_message: msg || 'Без комментария'
+    });
+
+    btn.disabled = false;
+    btn.innerText = 'Отправить отзыв';
+
+    if (error) return notify(error.message);
+
+    haptic('medium');
+    document.getElementById('feedback-msg').value = '';
+    notify('Спасибо! Ваш отзыв и оценка отправлены учителю.');
+    if (isTeacher) loadAdminFeedback();
+  }
+
+  // === ПАНЕЛЬ УЧИТЕЛЯ ===
+  async function createContest() {
+    const title = document.getElementById('new-contest-title').value.trim();
+    if (!title) return notify('Введите название конкурса!');
+
+    const btn = document.getElementById('create-contest-btn');
     btn.disabled = true;
     btn.innerText = 'Создание...';
 
@@ -833,325 +1388,111 @@
     btn.disabled = false;
     btn.innerText = 'Создать конкурс';
 
-    if (error) return notify('Ошибка создания: ' + error.message);
+    if (error) return notify(error.message);
 
-    input.value = '';
-    if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-    notify('Конкурс «' + title + '» запущен!');
-    await loadContests();
-    switchTab('feed');
+    haptic('medium');
+    document.getElementById('new-contest-title').value = '';
+    notify('Новый конкурс создан!');
+    loadContests();
   }
 
-  function onFilePicked() {
-    const file = document.getElementById('modelFile').files[0];
-    const label = document.getElementById('fileLabelText');
-    if (file) {
-      const mb = (file.size / (1024 * 1024)).toFixed(1);
-      label.innerText = `${file.name} (${mb} МБ)`;
+  async function loadPendingUsers() {
+    const { data } = await db.from('users').select('*').eq('is_approved', false);
+    const list = document.getElementById('pending-users-list');
+    const badge = document.getElementById('admin-badge');
+
+    const count = data ? data.length : 0;
+    if (count > 0) {
+      badge.innerText = count;
+      badge.classList.remove('hidden');
     } else {
-      label.innerText = 'Выбрать 3D-файл';
-    }
-  }
-
-  async function uploadModel() {
-    const contestId = Number(document.getElementById('contestSelect').value);
-    const modelName = document.getElementById('modelName').value.trim();
-    const modelDesc = document.getElementById('modelDesc').value.trim();
-    const fileInput = document.getElementById('modelFile');
-    const file = fileInput.files[0];
-
-    if (!contestId) return notify('Нет активного конкурса для загрузки');
-    if (!modelName) return notify('Введите название модели');
-    if (!file) return notify('Выберите файл (.stl, .obj или .glb)');
-    if (file.size > 20 * 1024 * 1024) return notify('Файл слишком большой (максимум 20 МБ)');
-
-    const btn = document.getElementById('uploadBtn');
-    btn.disabled = true;
-    btn.innerText = 'Загрузка...';
-
-    const ext = file.name.split('.').pop().toLowerCase();
-    const fileName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-
-    const { error: upErr } = await db.storage.from('models').upload(fileName, file);
-    if (upErr) {
-      btn.disabled = false;
-      btn.innerText = 'Опубликовать в ленту';
-      return notify('Ошибка загрузки файла: ' + upErr.message);
+      badge.classList.add('hidden');
     }
 
-    const { data: urlData } = db.storage.from('models').getPublicUrl(fileName);
-
-    const { error: dbErr } = await db.rpc('submit_model', {
-      p_contest_id: contestId,
-      p_tg_id: userId,
-      p_author: username ? `@${username}` : fullName,
-      p_model: modelName,
-      p_desc: modelDesc,
-      p_url: urlData.publicUrl,
-      p_ext: ext
-    });
-
-    btn.disabled = false;
-    btn.innerText = 'Опубликовать в ленту';
-
-    if (dbErr) return notify('Ошибка сохранения: ' + dbErr.message);
-
-    document.getElementById('modelName').value = '';
-    document.getElementById('modelDesc').value = '';
-    fileInput.value = '';
-    document.getElementById('fileLabelText').innerText = 'Выбрать 3D-файл';
-
-    if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-    await loadSubmissions();
-    switchTab('feed');
-  }
-
-  async function loadSubmissions() {
-    updateUploadContestLabel();
-    const contestId = Number(document.getElementById('contestSelect').value);
-    if (!contestId) return;
-
-    const [{ data: subs }, { data: myLikes }] = await Promise.all([
-      db.from('submissions').select('*').eq('contest_id', contestId),
-      db.from('likes').select('submission_id, emoji').eq('tg_user_id', userId)
-    ]);
-
-    currentSubmissions = subs || [];
-    myLikesMap = {};
-    (myLikes || []).forEach(l => {
-      myLikesMap[l.submission_id] = l.emoji || 'heart';
-    });
-
-    renderSlides();
-  }
-
-  function destroyActiveViewer() {
-    if (activeViewer) {
-      activeViewer.cancelled = true;
-      if (activeViewer.renderer) {
-        activeViewer.renderer.dispose();
-        activeViewer.renderer.forceContextLoss?.();
-      }
-      if (activeViewer.container) {
-        activeViewer.container.innerHTML = '';
-      }
-      activeViewer = null;
-    }
-  }
-
-  function activateSlideViewer(idx) {
-    if (idx === currentSlideIdx && activeViewer && !activeViewer.cancelled) return;
-    currentSlideIdx = idx;
-    destroyActiveViewer();
-
-    const item = activeSlidesData[idx];
-    if (!item) return;
-
-    init3DViewer(`viewer-${item.id}`, item.file_url, item.file_ext);
-
-    const nextItem = activeSlidesData[idx + 1];
-    if (nextItem && !modelBlobCache.has(nextItem.file_url)) {
-      fetchAndCacheModel(nextItem.file_url).catch(() => {});
-    }
-  }
-
-  function goToSlide(index) {
-    const container = document.getElementById('shortsContainer');
-    const slides = container.querySelectorAll('.short-slide');
-    if (slides[index]) {
-      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-      slides[index].scrollIntoView({ behavior: 'smooth' });
-      activateSlideViewer(index);
-    }
-  }
-
-  window.addEventListener('keydown', e => {
-    if (document.getElementById('tab-feed').classList.contains('hidden')) return;
-    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
-
-    if (e.key === 'ArrowDown' || e.key === 'PageDown') {
-      e.preventDefault();
-      goToSlide(currentSlideIdx + 1);
-    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-      e.preventDefault();
-      goToSlide(currentSlideIdx - 1);
-    }
-  });
-
-  function renderSlides(keepIndex = 0) {
-    destroyActiveViewer();
-    if (slideObserver) {
-      slideObserver.disconnect();
-      slideObserver = null;
-    }
-    currentSlideIdx = -1;
-
-    const container = document.getElementById('shortsContainer');
-    const sortMode = document.getElementById('sortSelect').value;
-
-    if (!currentSubmissions.length) {
-      activeSlidesData = [];
-      container.innerHTML = '<div class="full-center" style="color:var(--hint);">В этом конкурсе пока нет работ.<br>Станьте первым во вкладке «Загрузить».</div>';
+    if (count === 0) {
+      list.innerHTML = '<div class="list-row"><span style="color: var(--hint); font-size: 14px;">Новых заявок нет</span></div>';
       return;
     }
 
-    const byPopularity = [...currentSubmissions].sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0) || b.id - a.id);
-    const leaderId = (byPopularity[0]?.likes_count || 0) > 0 ? byPopularity[0].id : null;
-
-    let sorted = [...currentSubmissions];
-    if (sortMode === 'popular') {
-      sorted.sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0) || b.id - a.id);
-    } else if (sortMode === 'unpopular') {
-      sorted.sort((a, b) => (a.likes_count || 0) - (b.likes_count || 0) || a.id - b.id);
-    } else if (sortMode === 'newest') {
-      sorted.sort((a, b) => b.id - a.id);
-    } else if (sortMode === 'oldest') {
-      sorted.sort((a, b) => a.id - b.id);
-    }
-
-    activeSlidesData = sorted;
-    const total = sorted.length;
-    container.innerHTML = '';
-
-    sorted.forEach((item, idx) => {
-      const reactions = item.reactions || {};
-      const myEmoji = myLikesMap[item.id];
-
-      const reactionsHtml = REACTIONS.map(r => {
-        const count = reactions[r.key] ?? (r.key === 'heart' && Object.keys(reactions).length === 0 ? (item.likes_count || 0) : 0);
-        const isActive = myEmoji === r.key ? 'active' : '';
-        return `
-          <div class="rail-item">
-            <button class="rail-circle ${isActive}" onclick="reactModel(${item.id}, '${r.key}')">${r.icon}</button>
-            <span class="rail-label">${count}</span>
-          </div>
-        `;
-      }).join('');
-
-      const adminRailHtml = isTeacher ? `
-        <div class="rail-divider"></div>
-        <div class="rail-item">
-          <a href="${item.file_url}" download class="rail-circle" title="Скачать файл">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          </a>
-          <span class="rail-label">Печать</span>
+    list.innerHTML = data.map(u => `
+      <div class="list-row">
+        <div style="min-width:0;">
+          <div style="font-weight:600; font-size:15px;">${escapeHtml(u.full_name)}</div>
+          <div style="font-size:12px; color:var(--hint);">${u.username ? '@' + escapeHtml(u.username) + ' · ' : ''}ID: ${u.tg_user_id}</div>
         </div>
-        <div class="rail-item">
-          <button class="rail-circle danger" onclick="deleteSubmission(${item.id}, '${item.file_url}')" title="Удалить">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-          </button>
-          <span class="rail-label">Удалить</span>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button class="mini-pill-btn btn-approve" onclick="approveUser(${u.tg_user_id}, true)">Принять</button>
+          <button class="mini-pill-btn btn-reject" onclick="approveUser(${u.tg_user_id}, false)">✕</button>
         </div>
-      ` : '';
-
-      const topNavHtml = total > 1 ? `
-        <div class="rail-top-nav">
-          <button class="rail-step" onclick="goToSlide(${idx - 1})" ${idx === 0 ? 'disabled' : ''} title="Предыдущая">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
-          </button>
-          <button class="rail-step" onclick="goToSlide(${idx + 1})" ${idx === total - 1 ? 'disabled' : ''} title="Следующая">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-        </div>
-      ` : '<div></div>';
-
-      const slide = document.createElement('div');
-      slide.className = 'short-slide';
-      slide.dataset.idx = idx;
-      slide.innerHTML = `
-        <div class="stage-area">
-          <div id="viewer-${item.id}" class="viewer-canvas"></div>
-          ${total > 1 ? `<div class="slide-counter">${idx + 1} / ${total}</div>` : ''}
-          ${total > 1 ? `<div class="gesture-hint">Свайп ↕ справа</div>` : ''}
-
-          <div class="slide-info">
-            <div class="badge-row">
-              ${item.id === leaderId ? '<span class="badge badge-gold">ТОП-1</span>' : ''}
-              <span class="badge">${escapeHtml(item.file_ext.toUpperCase())}</span>
-            </div>
-            <div class="slide-author">${escapeHtml(item.author_name)}</div>
-            <h3 class="slide-title">${escapeHtml(item.model_name)}</h3>
-            ${item.description ? `<p class="slide-desc">${escapeHtml(item.description)}</p>` : ''}
-          </div>
-        </div>
-
-        <aside class="shorts-rail">
-          ${topNavHtml}
-          <div class="rail-actions">
-            ${reactionsHtml}
-            ${adminRailHtml}
-          </div>
-        </aside>
-      `;
-
-      container.appendChild(slide);
-    });
-
-    slideObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
-          const idx = Number(entry.target.dataset.idx);
-          activateSlideViewer(idx);
-        }
-      });
-    }, { root: container, threshold: 0.6 });
-
-    container.querySelectorAll('.short-slide').forEach(el => slideObserver.observe(el));
-
-    const targetIdx = Math.min(Math.max(0, keepIndex), total - 1);
-    const slides = container.querySelectorAll('.short-slide');
-    if (slides[targetIdx]) {
-      slides[targetIdx].scrollIntoView({ behavior: 'auto' });
-    }
-    activateSlideViewer(targetIdx);
+      </div>
+    `).join('');
   }
 
-  async function reactModel(subId, emojiKey) {
-    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-    const savedIdx = currentSlideIdx >= 0 ? currentSlideIdx : 0;
-
-    const { error } = await db.rpc('react_model', {
-      p_tg_id: userId,
-      p_sub_id: subId,
-      p_emoji: emojiKey
+  async function approveUser(studentId, approve) {
+    haptic('medium');
+    const { error } = await db.rpc('admin_approve_user', {
+      p_teacher_id: userId,
+      p_student_id: studentId,
+      p_approve: approve
     });
+    if (error) return notify(error.message);
+    loadPendingUsers();
+  }
 
-    if (error) return notify('Ошибка голоса: ' + error.message);
+  async function loadAdminFeedback() {
+    const { data } = await db.from('feedback').select('*').order('id', { ascending: false }).limit(30);
+    const list = document.getElementById('admin-feedback-list');
+    const titleEl = document.getElementById('feedback-admin-title');
 
-    const contestId = Number(document.getElementById('contestSelect').value);
-    const [{ data: subs }, { data: myLikes }] = await Promise.all([
-      db.from('submissions').select('*').eq('contest_id', contestId),
-      db.from('likes').select('submission_id, emoji').eq('tg_user_id', userId)
-    ]);
+    if (!data || data.length === 0) {
+      titleEl.innerText = 'Оценки и идеи учеников';
+      list.innerHTML = '<div class="list-row"><span style="color: var(--hint); font-size: 14px;">Пока нет отзывов</span></div>';
+      return;
+    }
 
-    currentSubmissions = subs || [];
-    myLikesMap = {};
-    (myLikes || []).forEach(l => {
-      myLikesMap[l.submission_id] = l.emoji || 'heart';
-    });
+    const avg = (data.reduce((acc, item) => acc + item.rating, 0) / data.length).toFixed(1);
+    titleEl.innerText = `Оценки и идеи учеников (${avg} ★ · ${data.length})`;
 
-    renderSlides(savedIdx);
+    list.innerHTML = data.map(f => `
+      <div class="list-row" style="flex-direction:column; align-items:flex-start;">
+        <div style="display:flex; justify-content:space-between; width:100%; font-size:13px;">
+          <b>${escapeHtml(f.author_name)}</b>
+          <span style="color:var(--gold); font-weight:700;">${'★'.repeat(f.rating)}</span>
+        </div>
+        <div style="font-size:12px; color:var(--btn); font-weight:600; margin:2px 0;">${escapeHtml(f.category)}</div>
+        <div style="font-size:14px; color:var(--text);">${escapeHtml(f.message)}</div>
+      </div>
+    `).join('');
   }
 
   async function deleteSubmission(subId, fileUrl) {
-    const ok = confirm('Удалить эту работу из конкурса?');
-    if (!ok) return;
-
+    haptic('medium');
     const { error } = await db.rpc('admin_delete_submission', {
       p_teacher_id: userId,
       p_sub_id: subId
     });
-    if (error) return notify('Ошибка удаления: ' + error.message);
+    if (error) return notify(error.message);
 
-    if (fileUrl && fileUrl.includes('/models/')) {
-      const storageFile = fileUrl.split('/models/').pop();
-      if (storageFile) {
-        await db.storage.from('models').remove([storageFile]);
-      }
-    }
+    try {
+      const fileName = fileUrl.split('/').pop();
+      if (fileName) await db.storage.from('models').remove([fileName]);
+    } catch (_) {}
 
-    if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('warning');
     loadSubmissions();
+  }
+
+  // === 3D ВЬЮПОРТ С ПОДИУМОМ И КЭШЕМ ===
+  function destroyActiveViewer() {
+    if (!activeViewer) return;
+    activeViewer.cancelled = true;
+    if (activeViewer.renderer) {
+      activeViewer.renderer.dispose();
+      activeViewer.renderer.forceContextLoss();
+    }
+    if (activeViewer.container) {
+      activeViewer.container.innerHTML = '';
+    }
+    activeViewer = null;
   }
 
   function fitCameraToObject(camera, object, controls) {
@@ -1161,18 +1502,22 @@
     const maxDim = Math.max(size.x, size.y, size.z) || 1;
     const scale = 42 / maxDim;
     object.scale.multiplyScalar(scale);
+
     box.setFromObject(object);
     box.getCenter(center);
     object.position.sub(center);
-    camera.position.set(0, 22, 68);
+
+    // Ставим модель ровно на подиум (y = -18)
+    box.setFromObject(object);
+    object.position.y += (-18 - box.min.y);
+
+    camera.position.set(0, 26, 68);
     controls.target.set(0, 0, 0);
     controls.update();
   }
 
   async function fetchAndCacheModel(url, onProgress) {
-    if (modelBlobCache.has(url)) {
-      return modelBlobCache.get(url);
-    }
+    if (modelBlobCache.has(url)) return modelBlobCache.get(url);
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 18000);
@@ -1205,17 +1550,17 @@
     }
   }
 
-  async function init3DViewer(containerId, url, ext) {
+  async function init3DViewer(containerId, url, ext, slideIdx) {
     const container = document.getElementById(containerId);
     if (!container) return;
 
     container.innerHTML = '<div class="loader-pill" id="loader-pill">Загрузка 3D...</div>';
 
-    const state = { cancelled: false, renderer: null, camera: null, container };
+    const state = { cancelled: false, renderer: null, camera: null, controls: null, clayMaterial: null, container, slideIdx };
     activeViewer = state;
 
-    const w = container.clientWidth || (window.innerWidth - 72);
-    const h = container.clientHeight || (window.innerHeight - 116);
+    const w = container.clientWidth || window.innerWidth;
+    const h = container.clientHeight || (window.innerHeight - 260);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 1000);
@@ -1231,21 +1576,38 @@
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.enablePan = false;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.6;
+    state.controls = controls;
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+    // Студийное освещение
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8e8e93, 0.9));
     const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
-    keyLight.position.set(45, 65, 55);
+    keyLight.position.set(45, 70, 55);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
-    rimLight.position.set(-45, -25, -45);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.4);
+    rimLight.position.set(-45, 20, -45);
     scene.add(rimLight);
+
+    // Студийный диск-подиум
+    const podiumGeo = new THREE.CylinderGeometry(26, 27, 1.2, 48);
+    const podiumMat = new THREE.MeshStandardMaterial({
+      color: 0x8e8e93,
+      transparent: true,
+      opacity: 0.16,
+      roughness: 0.8
+    });
+    const podium = new THREE.Mesh(podiumGeo, podiumMat);
+    podium.position.y = -18.6;
+    scene.add(podium);
 
     const clayMaterial = new THREE.MeshStandardMaterial({
       color: 0xe2e8f0,
-      roughness: 0.42,
+      roughness: 0.4,
       metalness: 0.08
     });
+    state.clayMaterial = clayMaterial;
 
     const updateStatus = (text) => {
       const pill = container.querySelector('#loader-pill');
